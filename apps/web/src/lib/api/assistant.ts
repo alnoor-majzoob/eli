@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { api } from "@/lib/api";
+import { api, ensureOk } from "@/lib/api";
 
 export interface AssistantCitation {
   id: string;
@@ -13,6 +13,8 @@ export interface AskEilResponse {
 }
 
 export async function askEil(question: string): Promise<AskEilResponse> {
-  const { data } = await api.POST("/api/v1/assistant/ask" as any, { body: { question } });
-  return (data ?? null) as AskEilResponse;
+  return ensureOk(
+    await api.POST("/api/v1/assistant/ask" as any, { body: { question } }),
+    "Assistant request failed.",
+  ) as AskEilResponse;
 }

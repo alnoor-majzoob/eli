@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, time
 from pathlib import Path
 from typing import Any
 
 import yaml
+
+
+class UnknownRecordTypeError(ValueError):
+    """Raised when no mapping exists for a record type."""
 
 
 @dataclass(frozen=True)
@@ -34,7 +39,7 @@ def _to_date(value: Any) -> Any:
         return date.fromisoformat(text[:10])
     except ValueError:
         try:
-            return datetime.fromisoformat(text.replace("Z", "+00:00")).date()
+            return datetime.fromisoformat(text).date()
         except ValueError:
             return None
 
@@ -42,7 +47,9 @@ def _to_date(value: Any) -> Any:
 def _to_datetime(value: Any) -> Any:
     if value is None or isinstance(value, datetime):
         return value
-    return _to_date(value) if isinstance(value, date) else None or _parse_datetime(value)
+    if isinstance(value, date):
+        return datetime.combine(value, time.min)
+    return _parse_datetime(value)
 
 
 def _parse_datetime(value: Any) -> datetime | None:
@@ -50,9 +57,58 @@ def _parse_datetime(value: Any) -> datetime | None:
     if not text:
         return None
     try:
-        return datetime.fromisoformat(text.replace("Z", "+00:00"))
+        return datetime.fromisoformat(text)
     except ValueError:
         return None
+
+
+def _to_int(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return int(value) if math.isfinite(value) else None
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        return int(text)
+    except ValueError:
+        try:
+            number = float(text)
+        except ValueError:
+            return None
+        return int(number) if math.isfinite(number) else None
+
+
+def _to_float(value: Any) -> float | None:
+    if isinstance(value, bool):
+        return float(value)
+    if isinstance(value, (int, float)):
+        number = float(value)
+        return number if math.isfinite(number) else None
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        number = float(text)
+    except ValueError:
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _set_dotted(target: dict[str, Any], key: str, value: Any) -> None:
+    """Set ``key`` on ``target``; dotted keys (``a.b``) become nested dicts."""
+    parts = key.split(".")
+    node = target
+    for part in parts[:-1]:
+        child = node.get(part)
+        if not isinstance(child, dict):
+            child = {}
+            node[part] = child
+        node = child
+    node[parts[-1]] = value
 
 
 def _apply(value: Any, transform: str | None) -> Any:
@@ -67,9 +123,9 @@ def _apply(value: Any, transform: str | None) -> Any:
     if transform == "strip":
         return str(value).strip()
     if transform == "int":
-        return int(value) if str(value).strip() != "" else None
+        return _to_int(value)
     if transform == "float":
-        return float(value) if str(value).strip() != "" else None
+        return _to_float(value)
     return value
 
 
@@ -102,9 +158,26 @@ class MappingEngine:
     def mapping_for(self, record_type: str) -> RecordMapping:
         mapping = self._mappings.get(record_type)
         if mapping is None:
-            raise ValueError(f"No mapping for record type: {record_type}")
+            raise UnknownRecordTypeError(f"No mapping for record type: {record_type}")
         return mapping
+
+    def has_mapping(self, record_type: str) -> bool:
+        return record_type in self._mappings
 
     def apply(self, record_type: str, payload: dict[str, Any]) -> dict[str, Any]:
         mapping = self.mapping_for(record_type)
-        return {field.canonical: _apply(payload.get(field.source), field.transform) for field in mapping.fields}
+        out: dict[str, Any] = {}
+        for field in mapping.fields:
+            _set_dotted(out, field.canonical, _apply(payload.get(field.source), field.transform))
+        return out
+
+    def external_id_for(self, record_type: str, payload: dict[str, Any]) -> str | None:
+        """Stable source-side record id using the mapping's ``id_field`` (if known)."""
+        mapping = self._mappings.get(record_type)
+        if mapping is None:
+            return None
+        value = payload.get(mapping.id_field)
+        if value is None:
+            return None
+        text = str(value).strip()
+        return text or None

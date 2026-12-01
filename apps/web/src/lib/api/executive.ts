@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { api } from "@/lib/api";
+import { api, ensureOk } from "@/lib/api";
 
 export interface ExecutiveSummary {
   as_of: string;
@@ -50,6 +50,8 @@ export async function getExecutiveSummary(asOf?: string): Promise<ExecutiveSumma
 }
 
 export async function getBenefitRollup(): Promise<BenefitRollupRow[]> {
-  const { data } = await api.GET("/api/v1/items/benefit-rollup" as any, {});
-  return (data ?? []) as BenefitRollupRow[];
+  return ensureOk(
+    await api.GET("/api/v1/items/benefit-rollup" as any, {}),
+    "Unable to load benefit rollup.",
+  ) as BenefitRollupRow[];
 }

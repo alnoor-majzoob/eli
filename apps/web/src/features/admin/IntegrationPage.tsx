@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { problemMessage } from "@/lib/api";
+import { QueryError } from "@/components/query-error";
 import {
   approveWriteback,
   createSource,
@@ -39,11 +40,19 @@ export default function IntegrationPage() {
   const [approvedBy, setApprovedBy] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
 
-  const { data: connectors = [] } = useQuery({
+  const {
+    data: connectors = [],
+    error: connectorsError,
+    refetch: connectorsRefetch,
+  } = useQuery({
     queryKey: ["integrations", "connectors"],
     queryFn: listConnectors,
   });
-  const { data: sources = [], refetch: refetchSources } = useQuery({
+  const {
+    data: sources = [],
+    refetch: refetchSources,
+    error: sourcesError,
+  } = useQuery({
     queryKey: ["integrations", "sources"],
     queryFn: listSources,
   });
@@ -61,10 +70,15 @@ export default function IntegrationPage() {
 
   const create = () =>
     handle(async () => {
-      if (!form.name.trim() || !form.owner.trim()) return;
-      await createSource({ type: form.type, name: form.name.trim(), owner: form.owner.trim() });
+      const name = form.name.trim();
+      const owner = form.owner.trim();
+      if (!name || !owner) {
+        setError(t("integration.nameOwnerRequired"));
+        return;
+      }
+      await createSource({ type: form.type, name, owner });
       setForm({ type: form.type, name: "", owner: "" });
-      void queryClient.invalidateQueries({ queryKey: ["integrations", "sources"] });
+      await queryClient.invalidateQueries({ queryKey: ["integrations", "sources"] });
     });
 
   const createDisabled = !form.name.trim() || !form.owner.trim();
@@ -91,10 +105,10 @@ export default function IntegrationPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  <th className="py-2 pr-4">System</th>
-                  <th className="py-2 pr-4">Record types</th>
-                  <th className="py-2 pr-4">Modes</th>
-                  <th className="py-2">Push</th>
+                  <th className="py-2 pr-4">{t("integration.type")}</th>
+                  <th className="py-2 pr-4">{t("integration.recordTypes")}</th>
+                  <th className="py-2 pr-4">{t("integration.modes")}</th>
+                  <th className="py-2">{t("integration.push")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -142,7 +156,14 @@ export default function IntegrationPage() {
               />
             ))
           )}
-          <div className="flex items-center gap-2">
+          <form
+            className="flex items-center gap-2"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void create();
+            }}
+          >
             <select
               value={form.type}
               onChange={(event) => setForm({ ...form, type: event.target.value })}
@@ -169,10 +190,10 @@ export default function IntegrationPage() {
               className="h-8 w-36 rounded-md border bg-background px-2 text-xs"
               aria-label={t("integration.owner")}
             />
-            <Button size="sm" onClick={() => void create()} disabled={createDisabled}>
+            <Button type="submit" size="sm" disabled={createDisabled}>
               {t("common.create")}
             </Button>
-          </div>
+          </form>
         </CardContent>
       </Card>
 
@@ -181,6 +202,8 @@ export default function IntegrationPage() {
           {error}
         </p>
       ) : null}
+      <QueryError error={sourcesError} onRetry={() => void refetchSources()} />
+      <QueryError error={connectorsError} onRetry={() => void connectorsRefetch()} />
     </div>
   );
 }
@@ -318,7 +341,11 @@ function SourceRow({
             <Button
               variant="destructive"
               size="sm"
-              onClick={() => void deleteSource(source.id).then(onUpdate).catch((cause) => setRowError(problemMessage(cause, t("common.error"))))}
+              onClick={() =>
+                void deleteSource(source.id)
+                  .then(onUpdate)
+                  .catch((cause) => setRowError(problemMessage(cause, t("common.error"))))
+              }
             >
               <Trash2 className="size-3.5" />
               {t("common.delete")}
@@ -372,7 +399,11 @@ function SourceRow({
               <Button
                 size="sm"
                 variant="ghost"
-                onClick={() => void resolveSourceConflict(source.id, conflict.id).then(onUpdate).catch((cause) => setRowError(problemMessage(cause, t("common.error"))))}
+                onClick={() =>
+                  void resolveSourceConflict(source.id, conflict.id)
+                    .then(onUpdate)
+                    .catch((cause) => setRowError(problemMessage(cause, t("common.error"))))
+                }
               >
                 {t("integration.resolve")}
               </Button>
@@ -396,7 +427,11 @@ function SourceRow({
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => void approveWriteback(source.id, change.id).then(onUpdate).catch((cause) => setRowError(problemMessage(cause, t("common.error"))))}
+                    onClick={() =>
+                      void approveWriteback(source.id, change.id)
+                        .then(onUpdate)
+                        .catch((cause) => setRowError(problemMessage(cause, t("common.error"))))
+                    }
                   >
                     {t("integration.approve")}
                   </Button>
@@ -405,7 +440,11 @@ function SourceRow({
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => void executeWriteback(source.id, change.id).then(onUpdate).catch((cause) => setRowError(problemMessage(cause, t("common.error"))))}
+                    onClick={() =>
+                      void executeWriteback(source.id, change.id)
+                        .then(onUpdate)
+                        .catch((cause) => setRowError(problemMessage(cause, t("common.error"))))
+                    }
                   >
                     {t("integration.execute")}
                   </Button>
@@ -416,7 +455,9 @@ function SourceRow({
         </div>
       ) : null}
       {rowError ? (
-        <p role="alert" className="text-xs text-destructive">{rowError}</p>
+        <p role="alert" className="text-xs text-destructive">
+          {rowError}
+        </p>
       ) : null}
     </div>
   );

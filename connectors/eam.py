@@ -11,6 +11,12 @@ from pathlib import Path
 from typing import Any
 
 from connectors.sdk.protocol import ConnectorCapabilities, RawRecord
+from connectors.sdk.records import (
+    cursor_for_event,
+    external_id_for_event,
+    push_record,
+    received_at_for_event,
+)
 from connectors.sdk.registry import BaseConnector, register
 from connectors.sdk.sim import fetch_events, post_event, sim_base
 
@@ -38,15 +44,18 @@ class EamConnector(BaseConnector):
         if self._mode == "live":
             raise NotImplementedError("live EAM adapter is a skeleton (plan §10, T3.4)")
         for event in fetch_events(sim_base("eam"), since_cursor):
+            record = event.get("record") or {}
+            canonical_type = str(event.get("type") or record.get("type") or "work_order")
             yield RawRecord(
-                external_id=str(event["id"]),
-                canonical_type=str(event.get("type") or "work_order"),
-                payload=event.get("record") or {},
+                external_id=external_id_for_event(self, event, canonical_type),
+                canonical_type=canonical_type,
+                payload=record,
+                received_at=received_at_for_event(event, record),
                 is_simulated=True,
+                cursor=cursor_for_event(event),
             )
 
     def push(self, change: dict[str, Any]) -> None:
         if self._mode == "live":
             raise NotImplementedError("live EAM adapter is a skeleton (plan §10, T3.4)")
-        record = {"type": change.get("action", "work_order"), **(change.get("payload") or {})}
-        post_event(sim_base("eam"), record)
+        post_event(sim_base("eam"), push_record(change, "work_order"))

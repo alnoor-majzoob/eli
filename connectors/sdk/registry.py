@@ -13,7 +13,6 @@ from uuid import uuid4
 from connectors.sdk.mapping import MappingEngine
 from connectors.sdk.protocol import (
     Connector,
-    ConnectorCapabilities,
     ConnectorHealth,
     NotSupportedError,
     RawRecord,
@@ -85,6 +84,4 @@ class BaseConnector:
         raise NotSupportedError(f"{self.system} connector does not support push")
 
     def health(self) -> ConnectorHealth:
-        return ConnectorHealth(
-            status="ok", last_sync_at=None, lag_seconds=None, error_count=0
-        )
+        return ConnectorHealth(status="ok", last_sync_at=None, lag_seconds=None, error_count=0)

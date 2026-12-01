@@ -9,6 +9,7 @@ sim, ingests them via the Phase-3 reconciliation pipeline, syncs statuses
 
 from __future__ import annotations
 
+from datetime import date, datetime
 from uuid import UUID
 
 from connectors.sdk.registry import get_connector
@@ -33,6 +34,19 @@ ACTIVITY_TO_STATUS: dict[str, str] = {
 }
 
 P6_URL = "https://p6.example.invalid"
+
+
+def _as_date(value: object) -> date | None:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str) and value.strip():
+        try:
+            return date.fromisoformat(value.strip()[:10])
+        except ValueError:
+            return None
+    return None
 
 
 async def bind_p6_project(
@@ -76,12 +90,13 @@ async def read_project_from_p6(
     for raw in connector.pull(None):
         if raw.canonical_type not in ("activity", "milestone"):
             continue
-        count += 1
-        if count > max_records:
+        if count >= max_records:
             break
+        count += 1
         item = await upsert_record(session, source, connector, raw)
         if item is not None:
             await _map_activity(session, item, project_id)
+        await session.commit()
     await session.commit()
     graph_cache.invalidate()
     return count
@@ -89,20 +104,19 @@ async def read_project_from_p6(
 
 async def _map_activity(session: AsyncSession, item: WorkItem, project_id: UUID) -> None:
     """Sync status + dates from the activity record onto the work item."""
-    attributes = item.attributes or {}
-    status = str(
-        attributes.get("status") or (attributes.get("canonical") or {}).get("status") or ""
-    ).lower()
+    attributes = dict(item.attributes or {})
+    canonical = attributes.get("canonical") or {}
+    status = str(attributes.get("status") or canonical.get("status") or "").lower()
     mapped = ACTIVITY_TO_STATUS.get(status)
     if mapped and mapped != item.status:
         item.status = mapped
-    forecast_end = attributes.get("forecast_end") or (attributes.get("canonical") or {}).get(
-        "forecast_end"
-    )
-    if item.planned_end is not None and forecast_end:
-        item.attributes["forecast_variance_days"] = int(
-            item.attributes["forecast_end"] - item.planned_end
-        )
+    forecast_end = attributes.get("forecast_end") or canonical.get("forecast_end")
+    forecast_date = _as_date(forecast_end)
+    if item.planned_end is not None and forecast_date is not None:
+        # Forecast variance in whole days; persist back onto a copied attributes dict.
+        attributes["forecast_variance_days"] = (forecast_date - item.planned_end).days
+        item.forecast_end = forecast_date
+        item.attributes = attributes
     if not (
         (
             await session.execute(
@@ -133,10 +147,13 @@ async def _map_activity(session: AsyncSession, item: WorkItem, project_id: UUID)
         has_children = (
             (
                 await session.execute(
-                    select(WorkLink).where(
-                        WorkLink.dst_id == item.id,
+                    select(WorkLink)
+                    .join(WorkItem, WorkLink.dst_id == WorkItem.id)
+                    .where(
+                        WorkLink.src_id == item.id,
                         WorkLink.link_type == "part_of",
                         WorkLink.status == "active",
+                        WorkItem.type == WorkType.MILESTONE,
                     )
                 )
             )
@@ -151,7 +168,9 @@ async def _map_activity(session: AsyncSession, item: WorkItem, project_id: UUID)
                 origin="external",
                 attributes={
                     "source": "p6-sim",
-                    "activity_code": (item.attributes or {}).get("activity_code"),
+                    "activity_code": (item.attributes or {}).get("activity_code")
+                    or ((item.attributes or {}).get("canonical") or {}).get("activity_code")
+                    or (item.attributes or {}).get("external_id"),
                 },
                 planned_end=item.planned_end,
             )

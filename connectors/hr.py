@@ -11,6 +11,12 @@ from pathlib import Path
 from typing import Any
 
 from connectors.sdk.protocol import ConnectorCapabilities, RawRecord
+from connectors.sdk.records import (
+    cursor_for_event,
+    external_id_for_event,
+    push_record,
+    received_at_for_event,
+)
 from connectors.sdk.registry import BaseConnector, register
 from connectors.sdk.sim import fetch_events, post_event, sim_base
 
@@ -38,15 +44,18 @@ class HrConnector(BaseConnector):
         if self._mode == "live":
             raise NotImplementedError("live HR adapter is a skeleton (plan §10, T3.4)")
         for event in fetch_events(sim_base("hr"), since_cursor):
+            record = event.get("record") or {}
+            canonical_type = str(event.get("type") or record.get("type") or "employee")
             yield RawRecord(
-                external_id=str(event["id"]),
-                canonical_type=str(event.get("type") or "employee"),
-                payload=event.get("record") or {},
+                external_id=external_id_for_event(self, event, canonical_type),
+                canonical_type=canonical_type,
+                payload=record,
+                received_at=received_at_for_event(event, record),
                 is_simulated=True,
+                cursor=cursor_for_event(event),
             )
 
     def push(self, change: dict[str, Any]) -> None:
         if self._mode == "live":
             raise NotImplementedError("live HR adapter is a skeleton (plan §10, T3.4)")
-        record = {"type": change.get("action", "employee"), **(change.get("payload") or {})}
-        post_event(sim_base("hr"), record)
+        post_event(sim_base("hr"), push_record(change, "employee"))

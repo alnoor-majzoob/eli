@@ -33,7 +33,7 @@ export function AssistantPage() {
         ...prev,
         { role: "assistant", text: response.answer, citations: response.citations },
       ]);
-      if (response.tool_log.length > 0) {
+      if (Array.isArray(response.tool_log) && response.tool_log.length > 0) {
         const toolsUsed = response.tool_log.map((row) => row.name).join(", ");
         setMessages((prev) => [
           ...prev,
@@ -41,10 +41,9 @@ export function AssistantPage() {
         ]);
       }
     } catch (cause) {
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", text: problemMessage(cause, t("common.error")) },
-      ]);
+      const msg = problemMessage(cause, t("common.error"));
+      setError(msg);
+      setMessages((prev) => [...prev, { role: "assistant", text: msg }]);
     } finally {
       setBusy(false);
     }
@@ -97,21 +96,26 @@ export function AssistantPage() {
           ) : null}
         </CardContent>
       </Card>
-      <div className="flex items-center gap-2">
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void send();
+        }}
+        aria-busy={busy}
+      >
         <input
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") void send();
-          }}
           placeholder={t("assistant.inputPlaceholder")}
           className="h-9 flex-1 rounded-md border bg-background px-3 text-sm"
           aria-label={t("assistant.inputPlaceholder")}
+          disabled={busy}
         />
-        <Button size="sm" disabled={busy || !input.trim()} onClick={() => void send()}>
+        <Button type="submit" size="sm" disabled={busy || !input.trim()} aria-busy={busy}>
           {t("assistant.send")}
         </Button>
-      </div>
+      </form>
     </div>
   );
 }

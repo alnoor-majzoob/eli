@@ -73,18 +73,24 @@ export interface WriteBackChange {
 }
 
 export async function listConnectors() {
-  const { data } = await api.GET("/api/v1/integrations/connectors" as any, {});
-  return (data ?? []) as ConnectorEntry[];
+  return ensureOk(
+    await api.GET("/api/v1/integrations/connectors" as any, {}),
+    "Unable to load connectors.",
+  ) as ConnectorEntry[];
 }
 
 export async function listSources() {
-  const { data } = await api.GET("/api/v1/integrations/sources" as any, {});
-  return (data ?? []) as ApprovedSource[];
+  return ensureOk(
+    await api.GET("/api/v1/integrations/sources" as any, {}),
+    "Unable to load sources.",
+  ) as ApprovedSource[];
 }
 
 export async function createSource(body: any) {
-  const { data } = await api.POST("/api/v1/integrations/sources" as any, { body });
-  return (data ?? {}) as ApprovedSource;
+  return ensureOk(
+    await api.POST("/api/v1/integrations/sources" as any, { body }),
+    "Unable to create source.",
+  ) as ApprovedSource;
 }
 
 export async function updateSource(sourceId: string, body: any) {
@@ -110,13 +116,17 @@ export async function syncSource(sourceId: string) {
 }
 
 export async function getSourceStatus(sourceId: string) {
-  const { data } = await api.GET(`/api/v1/integrations/sources/${sourceId}/status` as any, {});
-  return (data ?? {}) as SourceStatus;
+  return ensureOk(
+    await api.GET(`/api/v1/integrations/sources/${sourceId}/status` as any, {}),
+    "Unable to load source status.",
+  ) as SourceStatus;
 }
 
 export async function listSourceConflicts(sourceId: string) {
-  const { data } = await api.GET(`/api/v1/integrations/sources/${sourceId}/conflicts` as any, {});
-  return (data ?? []) as SyncConflict[];
+  return ensureOk(
+    await api.GET(`/api/v1/integrations/sources/${sourceId}/conflicts` as any, {}),
+    "Unable to load conflicts.",
+  ) as SyncConflict[];
 }
 
 export async function resolveSourceConflict(sourceId: string, conflictId: string) {
@@ -128,15 +138,17 @@ export async function resolveSourceConflict(sourceId: string, conflictId: string
 }
 
 export async function listSourceWritebacks(sourceId: string) {
-  const { data } = await api.GET(`/api/v1/integrations/sources/${sourceId}/writebacks` as any, {});
-  return (data ?? []) as WriteBackChange[];
+  return ensureOk(
+    await api.GET(`/api/v1/integrations/sources/${sourceId}/writebacks` as any, {}),
+    "Unable to load write-backs.",
+  ) as WriteBackChange[];
 }
 
 export async function submitWriteback(sourceId: string, body: any) {
-  const { data } = await api.POST(`/api/v1/integrations/sources/${sourceId}/writebacks` as any, {
-    body,
-  });
-  return (data ?? {}) as WriteBackChange;
+  return ensureOk(
+    await api.POST(`/api/v1/integrations/sources/${sourceId}/writebacks` as any, { body }),
+    "Unable to submit write-back.",
+  ) as WriteBackChange;
 }
 
 export async function approveWriteback(sourceId: string, changeId: string) {

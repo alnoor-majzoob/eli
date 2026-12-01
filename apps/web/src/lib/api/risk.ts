@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { api } from "@/lib/api";
+import { api, ensureOk } from "@/lib/api";
 
 export interface RadarRow {
   item_id: string;
@@ -28,15 +28,22 @@ export interface EscalationRow {
 }
 
 export async function getRiskRadar(): Promise<RadarRow[]> {
-  const { data } = await api.GET("/api/v1/risk/radar" as any, {});
-  return (data ?? []) as RadarRow[];
+  return ensureOk(
+    await api.GET("/api/v1/risk/radar" as any, {}),
+    "Unable to load risk radar.",
+  ) as RadarRow[];
 }
 
 export async function listEscalations(): Promise<EscalationRow[]> {
-  const { data } = await api.GET("/api/v1/escalations" as any, {});
-  return (data ?? []) as EscalationRow[];
+  return ensureOk(
+    await api.GET("/api/v1/escalations" as any, {}),
+    "Unable to load escalations.",
+  ) as EscalationRow[];
 }
 
 export async function acknowledgeEscalation(id: string): Promise<void> {
-  await api.PATCH(`/api/v1/escalations/${id}/acknowledge` as any, {});
+  await ensureOk(
+    await api.PATCH(`/api/v1/escalations/${id}/acknowledge` as any, {}),
+    "Unable to acknowledge escalation.",
+  );
 }

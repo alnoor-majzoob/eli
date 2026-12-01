@@ -67,7 +67,9 @@
       "justificationPlaceholder": "Why this tier? (recorded in audit)",
       "submit": "Apply override",
       "cancel": "Cancel",
-      "noApprover": "Select the approver of the override."
+      "noApprover": "Select the approver of the override.",
+      "justificationRequired": "A justification is required.",
+      "invalidTier": "Tier must be 1–4."
     }
   },
   "capacity": {
@@ -102,7 +104,8 @@
     "allocationLocked": "Locked",
     "allocationRequired": "Resource, start and end dates are required.",
     "allocationInvalidHours": "Hours per week must be a positive number.",
-    "noAllocations": "No allocations yet."
+    "noAllocations": "No allocations yet.",
+    "hoursPerWeekShort": "h/wk"
   },
   "risk": {
     "title": "Risk & escalations",
@@ -215,7 +218,10 @@
     "approve": "Approve",
     "execute": "Execute",
     "noWritebacks": "No pending write-backs.",
-    "secondApproverRequired": "A distinct second approver (source.approve) is required."
+    "secondApproverRequired": "A distinct second approver (source.approve) is required.",
+    "nameOwnerRequired": "Name and owner are required.",
+    "recordTypes": "Record types",
+    "modes": "Modes"
   },
   "header": {
     "environment": "Environment",
@@ -323,7 +329,9 @@
     "from": "From",
     "to": "To",
     "totalItems": "Total: {{count}}",
-    "confirmDelete": "Delete this item? This cannot be undone."
+    "confirmDelete": "Delete this item? This cannot be undone.",
+    "titleRequired": "A title is required.",
+    "saving": "Saving…"
   },
   "roles": {
     "executive": "Executive",

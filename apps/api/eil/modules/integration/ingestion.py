@@ -19,12 +19,13 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 import structlog
+from connectors.sdk.mapping import UnknownRecordTypeError
 from connectors.sdk.protocol import RawRecord
 from connectors.sdk.urls import URLValidationError, validate_connector_url
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from eil.modules.execution.models import WorkItem, WorkType
+from eil.modules.execution.models import WorkItem, WorkItemStatus, WorkType
 from eil.modules.graph.cache import graph_cache
 from eil.modules.integration.models import (
     ApprovedSource,
@@ -102,7 +103,8 @@ async def _store_artifact(
     received_at: datetime | None,
     uri: str | None,
     title: str | None,
-) -> SourceArtifact | None:
+) -> bool:
+    """Upsert the raw artifact; return True when something actually changed."""
     existing = (
         await session.execute(
             select(SourceArtifact).where(
@@ -112,8 +114,6 @@ async def _store_artifact(
         )
     ).scalar_one_or_none()
     content_hash = _payload_hash(payload)
-    if existing is not None and existing.content_hash == content_hash:
-        return None
     if existing is None:
         artifact = SourceArtifact(
             source_id=source.id,
@@ -121,7 +121,7 @@ async def _store_artifact(
             external_id=external_id,
             uri=uri,
             title=title,
-            occurred_at=received_at,
+            occurred_at=received_at or datetime.now(UTC),
             participants=[],
             payload=payload,
             content_hash=content_hash,
@@ -131,14 +131,22 @@ async def _store_artifact(
         )
         session.add(artifact)
         await session.flush()
-        return artifact
+        return True
+    if (
+        existing.content_hash == content_hash
+        and existing.kind == canonical_type
+        and existing.payload == payload
+    ):
+        # Still refresh bookkeeping timestamps without counting as a change.
+        existing.occurred_at = received_at or existing.occurred_at
+        return False
     existing.kind = canonical_type
     existing.uri = uri or existing.uri
     existing.title = title or existing.title
     existing.occurred_at = received_at or existing.occurred_at
     existing.payload = payload
     existing.content_hash = content_hash
-    return existing
+    return True
 
 
 _RECONCILE_FIELDS = (
@@ -149,6 +157,61 @@ _RECONCILE_FIELDS = (
     "planned_end",
 )
 
+_WORK_ITEM_STATUSES = frozenset(status.value for status in WorkItemStatus)
+
+# Connector/system-specific status vocab → canonical WorkItemStatus.
+_EXTERNAL_STATUS_MAP: dict[str, str] = {
+    "complete": "completed",
+    "completed": "completed",
+    "finished": "completed",
+    "done": "completed",
+    "closed": "completed",
+    "resolved": "completed",
+    "in progress": "active",
+    "inprogress": "active",
+    "in_progress": "active",
+    "active": "active",
+    "open": "active",
+    "started": "active",
+    "ongoing": "active",
+    "scheduled": "active",
+    "released": "active",
+    "not started": "draft",
+    "notstarted": "draft",
+    "not_started": "draft",
+    "new": "draft",
+    "draft": "draft",
+    "planned": "draft",
+    "submitted": "submitted",
+    "approved": "approved",
+    "rejected": "rejected",
+    "blocked": "on_hold",
+    "on hold": "on_hold",
+    "on_hold": "on_hold",
+    "hold": "on_hold",
+    "paused": "on_hold",
+    "suspended": "on_hold",
+    "cancelled": "cancelled",
+    "canceled": "cancelled",
+    "cancel": "cancelled",
+    "closed_cancelled": "cancelled",
+}
+
+
+def _normalize_external_status(value: Any) -> str | None:
+    """Map a connector-specific status onto ``WorkItemStatus``; None if unknown."""
+    if value is None:
+        return None
+    key = " ".join(str(value).strip().lower().replace("-", " ").replace("_", " ").split())
+    if not key:
+        return None
+    key_underscore = key.replace(" ", "_")
+    if key in _WORK_ITEM_STATUSES:
+        return key
+    if key_underscore in _WORK_ITEM_STATUSES:
+        return key_underscore
+    return _EXTERNAL_STATUS_MAP.get(key) or _EXTERNAL_STATUS_MAP.get(key_underscore)
+
 
 async def upsert_record(
     session: AsyncSession,
@@ -156,41 +219,66 @@ async def upsert_record(
     connector: Any,
     raw: RawRecord,
 ) -> WorkItem | None:
-    """Create or reconcile one canonical record from a system of record."""
-    canonical_type, payload = connector.map_payload(raw)
-    safe_payload = {key: _json_safe(value) for key, value in payload.items()}
-    external_url = _safe_external_url(payload.get("uri") or payload.get("url"), source)
+    """Create or reconcile one canonical record from a system of record.
 
-    await _store_artifact(
-        session,
-        source,
-        raw.external_id,
-        canonical_type,
-        safe_payload,
-        received_at=raw.received_at or datetime.now(UTC),
-        uri=external_url,
-        title=payload.get("title") or payload.get("name"),
-    )
-
-    work_type = CANONICAL_TO_WORK_TYPE.get(canonical_type)
-    if work_type is None:
-        # Person / certification / meeting / document — artifact only.
-        await session.commit()
+    Transaction is owned by the caller: this flushes but does not commit.
+    Unknown/unmappable record types are stored as artifacts and skipped.
+    """
+    received_at = raw.received_at
+    try:
+        canonical_type, payload = connector.map_payload(raw)
+    except UnknownRecordTypeError:
+        # Unknown record type: keep the raw artifact, don't fail the sync.
+        canonical_type = raw.canonical_type
+        payload = dict(raw.payload or {})
+        safe_payload = {key: _json_safe(value) for key, value in payload.items()}
+        await _store_artifact(
+            session,
+            source,
+            raw.external_id,
+            canonical_type,
+            safe_payload,
+            received_at=received_at,
+            uri=None,
+            title=safe_payload.get("title") or safe_payload.get("name"),
+        )
+        await session.flush()
         return None
 
+    safe_payload = {key: _json_safe(value) for key, value in payload.items()}
+    external_url = _safe_external_url(payload.get("uri") or payload.get("url"), source)
     title = (
         payload.get("title")
         or payload.get("name")
         or payload.get("work_order_number")
         or f"{canonical_type}: {raw.external_id}"
     )
+
+    artifact_changed = await _store_artifact(
+        session,
+        source,
+        raw.external_id,
+        canonical_type,
+        safe_payload,
+        received_at=received_at,
+        uri=external_url,
+        title=title,
+    )
+
+    work_type = CANONICAL_TO_WORK_TYPE.get(canonical_type)
+    if work_type is None:
+        # Person / certification / meeting / document / ERP record — artifact only.
+        await session.flush()
+        return None
+
     external_changes = {
         "title": title,
         "description": payload.get("description"),
-        "status": payload.get("status"),
+        "status": _normalize_external_status(payload.get("status")),
         "planned_start": payload.get("planned_start") or payload.get("start_date"),
         "planned_end": payload.get("planned_end") or payload.get("end_date"),
     }
+    content_hash = _payload_hash(safe_payload)
 
     ref = await _find_ref(session, source.type, raw.external_id)
     if ref is None:
@@ -198,7 +286,7 @@ async def upsert_record(
             type=work_type.value,
             title=title,
             description=payload.get("description"),
-            status="active",
+            status=_normalize_external_status(payload.get("status")) or "active",
             origin="external",
             attributes={
                 "canonical_type": canonical_type,
@@ -218,11 +306,11 @@ async def upsert_record(
             external_url=external_url,
             owned_fields=source.owned_fields or ["*"],
             is_simulated=raw.is_simulated or source.type in SIM_SYSTEMS,
-            content_hash=_payload_hash(payload),
+            content_hash=content_hash,
             last_synced_at=datetime.now(UTC),
         )
         session.add(ref)
-        await session.commit()
+        await session.flush()
         graph_cache.invalidate()
         return item
 
@@ -233,10 +321,11 @@ async def upsert_record(
     ).scalar_one_or_none()
     if existing is None:
         await session.delete(ref)
-        await session.commit()
+        await session.flush()
         return None
 
     owned = set(ref.owned_fields or ["*"])
+    changed = False
     for field in _RECONCILE_FIELDS:
         new_value = external_changes[field]
         if new_value is None:
@@ -246,6 +335,7 @@ async def upsert_record(
             continue
         if owned & {"*", field}:
             setattr(existing, field, new_value)
+            changed = True
         else:
             session.add(
                 SyncConflict(
@@ -259,12 +349,29 @@ async def upsert_record(
                     ),
                 )
             )
-    existing.updated_at = datetime.now(UTC)
-    existing.version += 1
-    ref.content_hash = _payload_hash(payload)
+
+    # Keep the canonical snapshot + binding in sync (A6/A7), but stay idempotent.
+    attributes = dict(existing.attributes or {})
+    prev_canonical = attributes.get("canonical")
+    attributes["canonical"] = safe_payload
+    attributes["canonical_type"] = canonical_type
+    attributes["external_id"] = raw.external_id
+    attributes["source_type"] = source.type
+    if prev_canonical != safe_payload:
+        changed = True
+    existing.attributes = attributes
+
+    ref_was_synced = ref.content_hash == content_hash
+    ref.content_hash = content_hash
     ref.last_synced_at = datetime.now(UTC)
     ref.is_simulated = raw.is_simulated or source.type in SIM_SYSTEMS
+    ref.external_url = external_url or ref.external_url
     session.add(ref)
-    await session.commit()
-    graph_cache.invalidate()
+
+    if changed or artifact_changed or not ref_was_synced:
+        existing.updated_at = datetime.now(UTC)
+        existing.version += 1
+        graph_cache.invalidate()
+    session.add(existing)
+    await session.flush()
     return existing

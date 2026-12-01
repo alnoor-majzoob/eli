@@ -146,3 +146,99 @@ def test_mode_override_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     assert mode_for("p6") == "live"
     monkeypatch.delenv("CONNECTOR_MODE_P6")
     assert mode_for("p6") == "sim"
+
+
+# --- Sync-issue regressions (stable ids, safe mapping; email/m365 untouched) ---
+
+
+def test_external_id_uses_mapping_id_field_not_event_id() -> None:
+    from connectors.sdk.records import external_id_for_event
+
+    connector = get_connector("p6")
+    event = {
+        "id": "e0007",
+        "type": "activity",
+        "record": {"activity_code": "A-101", "activity_name": "X"},
+    }
+    # stable source id wins over the simulator event id
+    assert external_id_for_event(connector, event, "activity") == "A-101"
+    # event id is the fallback when no stable source id exists
+    assert (
+        external_id_for_event(
+            connector, {"id": "e0007", "type": "activity", "record": {}}, "activity"
+        )
+        == "e0007"
+    )
+
+
+def test_eam_external_id_uses_work_order_number() -> None:
+    from connectors.sdk.records import external_id_for_event
+
+    connector = get_connector("eam")
+    event = {"id": "e0003", "type": "work_order", "record": {"work_order_number": "WO-1021"}}
+    assert external_id_for_event(connector, event, "work_order") == "WO-1021"
+
+
+def test_erp_and_hr_external_ids_use_mapping_id_field() -> None:
+    from connectors.sdk.records import external_id_for_event
+
+    erp = get_connector("erp")
+    assert (
+        external_id_for_event(
+            erp,
+            {"id": "e1", "type": "purchase_order", "record": {"po_number": "PO-8041"}},
+            "purchase_order",
+        )
+        == "PO-8041"
+    )
+    assert (
+        external_id_for_event(
+            erp, {"id": "e1", "type": "budget", "record": {"budget_id": "BUD-5001"}}, "budget"
+        )
+        == "BUD-5001"
+    )
+    hr = get_connector("hr")
+    assert (
+        external_id_for_event(
+            hr, {"id": "e1", "type": "employee", "record": {"employee_id": "E-104"}}, "employee"
+        )
+        == "E-104"
+    )
+    assert (
+        external_id_for_event(
+            hr, {"id": "e1", "type": "leave", "record": {"leave_id": "L-001"}}, "leave"
+        )
+        == "L-001"
+    )
+
+
+def test_mapping_nests_dotted_attributes_and_is_numeric_safe() -> None:
+    connector = get_connector("p6")
+    raw = {
+        "activity_code": "A-101",
+        "activity_name": "X",
+        "activity_status": "In progress",
+        "start_date": "2026-10-01",
+        "finish_date": "2026-10-05",
+        "duration": "5.7",
+    }
+    _, payload = connector.map_payload(
+        __import__("connectors.sdk.protocol", fromlist=["RawRecord"]).RawRecord(
+            external_id="A-101", canonical_type="activity", payload=raw
+        )
+    )
+    assert payload["status"] == "in progress"
+    assert payload["attributes"]["duration"] == 5  # safe int, no ValueError
+    assert "attributes.duration" not in payload
+
+
+def test_int_transform_does_not_raise_on_garbage() -> None:
+    connector = get_connector("erp")
+    _, payload = connector.map_payload(
+        __import__("connectors.sdk.protocol", fromlist=["RawRecord"]).RawRecord(
+            external_id="PO-1",
+            canonical_type="purchase_order",
+            payload={"po_number": "PO-1", "order_date": "not-a-date"},
+        )
+    )
+    assert payload["planned_start"] is None

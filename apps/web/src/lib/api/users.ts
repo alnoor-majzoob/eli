@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { api } from "@/lib/api";
+import { api, ensureOk } from "@/lib/api";
 
 export interface UserRead {
   id: string;
@@ -11,6 +11,5 @@ export interface UserRead {
 }
 
 export async function listUsers(): Promise<UserRead[]> {
-  const { data } = await api.GET("/api/v1/users" as any, {});
-  return (data ?? []) as UserRead[];
+  return ensureOk(await api.GET("/api/v1/users" as any, {}), "Unable to load users.") as UserRead[];
 }

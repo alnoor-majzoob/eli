@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { decideApproval, listInbox } from "@/lib/api/approvals";
 import { problemMessage } from "@/lib/api";
+import { QueryError } from "@/components/query-error";
 import { usePermissions } from "@/lib/permissions";
 
 export function ApprovalsPage() {
@@ -16,7 +17,12 @@ export function ApprovalsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [comment, setComment] = useState("");
-  const { data, isLoading, refetch } = useQuery({
+  const {
+    data,
+    isLoading,
+    refetch,
+    error: inboxError,
+  } = useQuery({
     queryKey: ["approvals", "inbox"],
     queryFn: () => listInbox(),
   });
@@ -36,8 +42,7 @@ export function ApprovalsPage() {
     setBusy(true);
     setError(null);
     try {
-      const errorData = await decideApproval(approval.id, decision, comment || undefined);
-      if (errorData) throw new Error(String(errorData));
+      await decideApproval(approval.id, decision, comment.trim() || undefined);
       setComment("");
       await refetch();
     } catch (cause) {
@@ -58,6 +63,7 @@ export function ApprovalsPage() {
           {error}
         </p>
       ) : null}
+      <QueryError error={inboxError} onRetry={() => void refetch()} />
       <Card>
         <CardHeader>
           <CardTitle className="text-base">{t("common.recent")}</CardTitle>
@@ -87,7 +93,7 @@ export function ApprovalsPage() {
                           variant="outline"
                           size="sm"
                           disabled={busy}
-                          onClick={() => decide(approval, "approved")}
+                          onClick={() => void decide(approval, "approved")}
                         >
                           {t("common.approve")}
                         </Button>
@@ -95,7 +101,7 @@ export function ApprovalsPage() {
                           variant="ghost"
                           size="sm"
                           disabled={busy}
-                          onClick={() => decide(approval, "rejected")}
+                          onClick={() => void decide(approval, "rejected")}
                         >
                           {t("common.reject")}
                         </Button>

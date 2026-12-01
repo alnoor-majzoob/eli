@@ -1,23 +1,26 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { api } from "@/lib/api";
+import { api, ensureOk } from "@/lib/api";
 
 type AnyData = any;
 
 export async function listApprovals(params?: { status?: string; limit?: number }) {
-  const { data } = await api.GET("/api/v1/approvals" as any, {
-    params: { query: (params ?? { limit: 100 }) as any },
-  });
-  return (data ?? {}) as AnyData;
+  return ensureOk(
+    await api.GET("/api/v1/approvals" as any, {
+      params: { query: (params ?? { limit: 100 }) as any },
+    }),
+    "Unable to load approvals.",
+  );
 }
 
 export async function listInbox() {
-  const { data } = await api.GET("/api/v1/approvals/inbox" as any, {});
-  return (data ?? {}) as AnyData;
+  return ensureOk(await api.GET("/api/v1/approvals/inbox" as any, {}), "Unable to load inbox.");
 }
 
 export async function getApproval(approval_id: string) {
-  const { data } = await api.GET(`/api/v1/approvals/${approval_id}` as any, {});
-  return (data ?? {}) as AnyData;
+  return ensureOk(
+    await api.GET(`/api/v1/approvals/${approval_id}` as any, {}),
+    "Unable to load approval.",
+  );
 }
 
 export async function decideApproval(
@@ -25,20 +28,26 @@ export async function decideApproval(
   decision: "approved" | "rejected",
   comment?: string,
 ) {
-  const { error } = await api.POST(`/api/v1/approvals/${approval_id}/decide` as any, {
-    body: { decision, comment },
-  });
-  return error;
+  await ensureOk(
+    await api.POST(`/api/v1/approvals/${approval_id}/decide` as any, {
+      body: { decision, comment },
+    }),
+    "Unable to record decision.",
+  );
 }
 
 export async function delegateApproval(approval_id: string, delegateTo: string) {
-  const { error } = await api.POST(`/api/v1/approvals/${approval_id}/delegate` as any, {
-    body: { delegate_to: delegateTo },
-  });
-  return error;
+  await ensureOk(
+    await api.POST(`/api/v1/approvals/${approval_id}/delegate` as any, {
+      body: { delegate_to: delegateTo },
+    }),
+    "Unable to delegate approval.",
+  );
 }
 
 export async function escalateOverdueApprovals() {
-  const { data, error } = await api.POST("/api/v1/approvals/escalate-overdue" as any, {});
-  return { data: data as AnyData, error };
+  return ensureOk(
+    await api.POST("/api/v1/approvals/escalate-overdue" as any, {}),
+    "Unable to escalate overdue approvals.",
+  ) as AnyData;
 }

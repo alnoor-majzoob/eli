@@ -30,11 +30,17 @@ from eil.modules.integration.schemas import ApprovedSourceStatusRead
 
 logger = structlog.get_logger(__name__)
 
+_STALE_LAG_SECONDS = 300
+
 
 async def sync_source(
     session: AsyncSession, source: ApprovedSource, *, triggered_by: str = "api"
 ) -> SyncRun:
-    """Pull a source and ingest every record; returns the sync run."""
+    """Pull a source and ingest every record; returns the sync run.
+
+    Owns the transaction: per-record isolation with rollback, cursor advances
+    only on success, sync run always finalised, health/lag only on success.
+    """
     run = SyncRun(
         source_id=source.id,
         status="running",
@@ -51,27 +57,47 @@ async def sync_source(
     try:
         for raw in connector.pull(cursor):
             count += 1
-            cursor = raw.external_id
             try:
                 await upsert_record(session, source, connector, raw)
+                await session.commit()
+                # Advance the event cursor only after successful ingestion.
+                cursor = raw.cursor or raw.external_id
             except Exception as exc:
+                await session.rollback()
                 errors.append(f"{raw.external_id}: {exc}")
     except Exception as exc:
+        await session.rollback()
         errors.append(f"pull: {exc}")
 
     now = datetime.now(UTC)
     source.sync_cursor = cursor
-    source.last_sync_at = now
-    source.sync_lag_seconds = 0
     source.last_sync_error = "\n".join(errors) or None
-    session.add(source)
-    run.status = "failed" if errors else "succeeded"
+    if errors:
+        run.status = "failed"
+    else:
+        # Health/lag reflect last *successful* sync (A8).
+        source.last_sync_at = now
+        source.sync_lag_seconds = 0
+        source.last_sync_error = None
+        run.status = "succeeded"
     run.records_count = count
     run.errors = errors
     run.finished_at = now
     run.last_error = errors[0] if errors else None
-    session.add(run)
-    await session.commit()
+    try:
+        session.add(source)
+        session.add(run)
+        await session.commit()
+    except Exception as exc:
+        await session.rollback()
+        logger.error("sync_finalize_failed", source_id=str(source.id), error=str(exc))
+        run.status = "failed"
+        run.last_error = f"finalize: {exc}"
+        try:
+            session.add(run)
+            await session.commit()
+        except Exception:
+            await session.rollback()
 
     # AI Work Intelligence (plan §10, Phase 4): extraction pipeline trigger.
     if source.ai_processing_allowed and get_settings().ai_enabled:
@@ -94,20 +120,40 @@ async def sync_enabled_sources(
         .scalars()
         .all()
     )
-    return [await sync_source(session, source, triggered_by=triggered_by) for source in sources]
+    runs: list[SyncRun] = []
+    for source in sources:
+        try:
+            runs.append(await sync_source(session, source, triggered_by=triggered_by))
+        except Exception as exc:
+            await session.rollback()
+            logger.error("sync_source_failed", source_id=str(source.id), error=str(exc))
+    return runs
 
 
 async def sync_from_webhook(
     session: AsyncSession, source: ApprovedSource, records: list[RawRecord]
 ) -> int:
-    """Ingest records pushed by a simulator webhook."""
+    """Ingest records pushed by a simulator webhook (same rules as pull sync)."""
     connector = get_connector(source.type)
+    accepted = 0
+    errors: list[str] = []
     for raw in records:
-        await upsert_record(session, source, connector, raw)
+        try:
+            await upsert_record(session, source, connector, raw)
+            await session.commit()
+            accepted += 1
+            # Only advance the pull cursor when we have an event-id cursor;
+            # webhook payloads don't carry the source's event stream position.
+            if raw.cursor:
+                source.sync_cursor = raw.cursor
+        except Exception as exc:
+            await session.rollback()
+            errors.append(f"{raw.external_id}: {exc}")
     source.last_sync_at = datetime.now(UTC)
+    source.last_sync_error = "\n".join(errors) or None
     session.add(source)
     await session.commit()
-    return len(records)
+    return accepted
 
 
 async def source_health(session: AsyncSession, source: ApprovedSource) -> ApprovedSourceStatusRead:
@@ -140,9 +186,18 @@ async def source_health(session: AsyncSession, source: ApprovedSource) -> Approv
         )
     ).scalar_one()
 
+    # Real health: connector says ok AND no recorded error AND latest run not failed.
+    health_status = health.status
+    if source.last_sync_error:
+        health_status = "degraded"
+    if latest is not None and latest.status == "failed":
+        health_status = "degraded"
+    if lag is not None and lag > _STALE_LAG_SECONDS:
+        health_status = "stale"
+
     return ApprovedSourceStatusRead(
         source_id=source.id,
-        health=health.status,
+        health=health_status,
         last_sync_at=source.last_sync_at,
         lag_seconds=lag,
         error_count=error_count,

@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import json
 import os
+import time
+import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any
 
@@ -36,13 +39,35 @@ def sim_base(system: str) -> str:
     return _validate_sim_url(base)
 
 
+def _timeout() -> float:
+    try:
+        return float(os.environ.get("SIM_TIMEOUT_SECONDS", "5"))
+    except ValueError:
+        return 5.0
+
+
+def _retries() -> int:
+    try:
+        return max(0, int(os.environ.get("SIM_RETRIES", "2")))
+    except ValueError:
+        return 2
+
+
 def fetch_events(base_url: str, since_cursor: str | None = None) -> list[dict[str, Any]]:
     _validate_sim_url(base_url)
     url = f"{base_url}/events"
     if since_cursor:
-        url += f"?after={since_cursor}"
-    with urllib.request.urlopen(url, timeout=5) as response:
-        return json.load(response)
+        url += "?after=" + urllib.parse.quote(str(since_cursor), safe="")
+    last_exc: Exception | None = None
+    for attempt in range(_retries() + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=_timeout()) as response:
+                return json.load(response)
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last_exc = exc
+            if attempt < _retries():
+                time.sleep(0.1 * (attempt + 1))
+    raise last_exc if last_exc is not None else RuntimeError("fetch_events failed")
 
 
 def post_event(base_url: str, record: dict[str, Any], timeout: float = 5.0) -> dict[str, Any]:

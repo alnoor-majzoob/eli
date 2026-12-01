@@ -72,7 +72,9 @@ export function PrioritizationPage() {
       users.filter(
         (user) =>
           user.id !== selfId &&
-          (permissions.is_admin || user.roles.includes("admin") || user.roles.some((r) => PRIORITY_OVERRIDE_ROLES.has(r))),
+          (permissions.is_admin ||
+            user.roles.includes("admin") ||
+            user.roles.some((r) => PRIORITY_OVERRIDE_ROLES.has(r))),
       ),
     [users, selfId, permissions.is_admin],
   );
@@ -86,11 +88,21 @@ export function PrioritizationPage() {
       setError(t("prioritization.override.noApprover"));
       return;
     }
+    const justificationText = justification.trim();
+    if (!justificationText) {
+      setError(t("prioritization.override.justificationRequired"));
+      return;
+    }
+    const tierNum = Number(tier);
+    if (!Number.isInteger(tierNum) || tierNum < 1 || tierNum > 4) {
+      setError(t("prioritization.override.invalidTier"));
+      return;
+    }
     void (async () => {
       try {
         await requestOverride(item.id, {
-          tier: Number(tier),
-          justification: justification.trim(),
+          tier: tierNum,
+          justification: justificationText,
           approver_id: approver.id,
         });
         setOverriddenIds((prev) => new Set(prev).add(item.id));
@@ -152,23 +164,23 @@ export function PrioritizationPage() {
                   >
                     <td className="py-3 pr-4">
                       {canOverride ? (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-7"
-                        onClick={() => {
-                          setExpandedId(isExpanded ? null : item.id);
-                          setError(null);
-                        }}
-                        aria-expanded={isExpanded}
-                        aria-label={t("prioritization.toggleOverride", { title: item.title })}
-                      >
-                        {canOverride && isExpanded ? (
-                          <ChevronUp className="size-3.5" />
-                        ) : (
-                          <ChevronDown className="size-3.5" />
-                        )}
-                      </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-7"
+                          onClick={() => {
+                            setExpandedId(isExpanded ? null : item.id);
+                            setError(null);
+                          }}
+                          aria-expanded={isExpanded}
+                          aria-label={t("prioritization.toggleOverride", { title: item.title })}
+                        >
+                          {canOverride && isExpanded ? (
+                            <ChevronUp className="size-3.5" />
+                          ) : (
+                            <ChevronDown className="size-3.5" />
+                          )}
+                        </Button>
                       ) : null}
                     </td>
                     <td className="py-3 pr-4 text-muted-foreground">{index + 1}</td>

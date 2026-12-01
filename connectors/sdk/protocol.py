@@ -18,6 +18,9 @@ class RawRecord:
     payload: dict[str, Any]
     received_at: datetime | None = None
     is_simulated: bool = False
+    # Cursor/event id for incremental sync; distinct from stable external_id.
+    # Falls back to external_id when a connector doesn't provide one.
+    cursor: str | None = None
 
 
 @dataclass(frozen=True)
@@ -49,6 +52,7 @@ class Connector(Protocol):
     def handle_webhook(self, payload: Any) -> list[RawRecord]: ...
     def push(self, change: dict[str, Any]) -> None:
         raise NotSupportedError(f"{self.system} connector does not support push")
+
     def health(self) -> ConnectorHealth: ...
     def map_payload(self, raw: RawRecord) -> tuple[str, dict[str, Any]]: ...
 

@@ -23,7 +23,9 @@ from eil.modules.integration.ingestion import upsert_record
 from eil.modules.integration.models import (
     ApprovedSource,
     ExternalRef,
+    SourceArtifact,
     SyncConflict,
+    SyncRun,
     WriteBackChange,
 )
 
@@ -355,3 +357,222 @@ async def _post_task(client: AsyncClient, headers: dict[str, str]) -> dict[str, 
     )
     assert response.status_code == 201, response.text
     return response.json()
+
+
+# --- Sync-issue regression tests (all connectors except email/m365-message) ---
+
+
+async def test_resync_unchanged_record_is_idempotent(app) -> None:
+    """No duplicate, no version bump, canonical snapshot refreshed on re-sync."""
+    async with app.state.session_factory() as session:
+        source = ApprovedSource(type="p6-fake", name="P6 Fake idem", owner="IT")
+        session.add(source)
+        await session.flush()
+        connector = get_connector("p6-fake")
+
+        raw = RawRecord(
+            external_id="A-101",
+            canonical_type="activity",
+            payload={
+                "activity_code": "A-101",
+                "activity_name": "Stable",
+                "activity_status": "Scheduled",
+                "start_date": "2026-10-01",
+            },
+        )
+        first = await upsert_record(session, source, connector, raw)
+        await session.commit()
+        assert first is not None
+        version_after_first = first.version
+        updated_at_after_first = first.updated_at
+
+        again = await upsert_record(session, source, connector, raw)
+        await session.commit()
+        assert again is not None and again.id == first.id
+
+        items = (
+            (await session.execute(select(WorkItem).where(WorkItem.origin == "external")))
+            .scalars()
+            .all()
+        )
+        external_items = [i for i in items if (i.attributes or {}).get("external_id") == "A-101"]
+        assert len(external_items) == 1
+        assert external_items[0].version == version_after_first
+        assert external_items[0].updated_at == updated_at_after_first
+        assert external_items[0].status == "active"
+        assert (external_items[0].attributes or {}).get("canonical", {}).get(
+            "status"
+        ) == "scheduled"
+
+
+async def test_connector_status_is_normalized_to_work_item_status(app) -> None:
+    """Connector-specific status (P6/EAM vocab) maps to WorkItemStatus; no CHECK violation."""
+    async with app.state.session_factory() as session:
+        source = ApprovedSource(type="p6-fake", name="P6 Fake status", owner="IT")
+        session.add(source)
+        await session.flush()
+        connector = get_connector("p6-fake")
+
+        scheduled = RawRecord(
+            external_id="A-200",
+            canonical_type="activity",
+            payload={
+                "activity_code": "A-200",
+                "activity_name": "S",
+                "activity_status": "Scheduled",
+            },
+        )
+        item = await upsert_record(session, source, connector, scheduled)
+        await session.commit()
+        assert item is not None and item.status == "active"
+
+        done = RawRecord(
+            external_id="A-200",
+            canonical_type="activity",
+            payload={"activity_code": "A-200", "activity_name": "S", "activity_status": "Complete"},
+        )
+        item = await upsert_record(session, source, connector, done)
+        await session.commit()
+        assert item is not None and item.status == "completed"
+
+        # raw connector status preserved on the canonical snapshot, not on work_item.status
+        assert (item.attributes or {}).get("canonical", {}).get("status") == "complete"
+
+
+async def test_canonical_snapshot_is_refreshed_on_change(app) -> None:
+    async with app.state.session_factory() as session:
+        source = ApprovedSource(type="p6-fake", name="P6 Fake canon", owner="IT")
+        session.add(source)
+        await session.flush()
+        connector = get_connector("p6-fake")
+
+        base = {"activity_code": "A-300", "activity_name": "N", "activity_status": "Scheduled"}
+        await upsert_record(
+            session,
+            source,
+            connector,
+            RawRecord(external_id="A-300", canonical_type="activity", payload=base),
+        )
+        await session.commit()
+        changed = {**base, "activity_name": "N renamed"}
+        item = await upsert_record(
+            session,
+            source,
+            connector,
+            RawRecord(external_id="A-300", canonical_type="activity", payload=changed),
+        )
+        await session.commit()
+        assert item is not None
+        assert item.title == "N renamed"
+        assert (item.attributes or {}).get("canonical", {}).get("title") == "N renamed"
+
+
+async def test_unknown_record_type_is_artifact_only(app) -> None:
+    """Unmappable records don't poison the sync; they're stored as artifacts."""
+    async with app.state.session_factory() as session:
+        source = ApprovedSource(type="p6-fake", name="P6 Fake unknown", owner="IT")
+        session.add(source)
+        await session.flush()
+        connector = get_connector("p6-fake")
+
+        raw = RawRecord(
+            external_id="weird-1",
+            canonical_type="definitely_not_a_real_type",
+            payload={"foo": "bar"},
+        )
+        result = await upsert_record(session, source, connector, raw)
+        await session.commit()
+        assert result is None
+        artifacts = (
+            (
+                await session.execute(
+                    select(SourceArtifact).where(SourceArtifact.source_id == source.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert any(a.external_id == "weird-1" for a in artifacts)
+
+
+async def test_failed_record_does_not_advance_cursor(client: AsyncClient, auth, app) -> None:
+    """A record whose ingestion fails is not marked consumed; sync run still finalises."""
+    pm = await auth("integration_admin")
+
+    class FlakyConnector(FakeConnector):
+        system = "p6-flaky"
+        mapping_path = FakeConnector.mapping_path
+
+        def pull(self, since_cursor: str | None = None):
+            yield RawRecord(
+                external_id="ok-1",
+                canonical_type="activity",
+                payload={
+                    "activity_code": "OK-1",
+                    "activity_name": "Fine",
+                    "activity_status": "Scheduled",
+                },
+                cursor="e0001",
+            )
+            # unknown type would be artifact-only; force a mapping failure instead
+            yield RawRecord(
+                external_id="bad-1",
+                canonical_type="activity",
+                payload={"activity_code": "BAD-1", "activity_name": "x"},
+                cursor="e0002",
+            )
+
+        def map_payload(self, raw):
+            if raw.external_id == "bad-1":
+                raise RuntimeError("boom")
+            return super().map_payload(raw)
+
+    register(FlakyConnector)
+    source = await _create_source(client, pm, source_type="p6-flaky")
+
+    response = await client.post(f"/api/v1/integrations/sources/{source['id']}/sync", headers=pm)
+    assert response.status_code == 200, response.text
+    run = response.json()
+    assert run["status"] == "failed"
+    assert run["records_count"] == 2
+    assert any("bad-1" in e for e in run["errors"])
+
+    async with app.state.session_factory() as session:
+        fetched = (
+            await session.execute(
+                select(ApprovedSource).where(ApprovedSource.id == UUID(source["id"]))
+            )
+        ).scalar_one()
+        # cursor advanced only past the successfully ingested record
+        assert fetched.sync_cursor == "e0001"
+        assert fetched.last_sync_error
+        # sync run reached a terminal state
+        latest = (
+            (
+                await session.execute(
+                    select(SyncRun)
+                    .where(SyncRun.source_id == UUID(source["id"]))
+                    .order_by(SyncRun.started_at.desc())
+                )
+            )
+            .scalars()
+            .first()
+        )
+        assert latest is not None and latest.status == "failed" and latest.finished_at is not None
+
+
+def test_status_normalization_vocab() -> None:
+    from eil.modules.integration.ingestion import _normalize_external_status
+
+    assert _normalize_external_status("Complete") == "completed"
+    assert _normalize_external_status("in progress") == "active"
+    assert _normalize_external_status("Scheduled") == "active"
+    assert _normalize_external_status("Open") == "active"  # EAM
+    assert _normalize_external_status("completed") == "completed"
+    assert _normalize_external_status("cancelled") == "cancelled"
+    assert _normalize_external_status("Canceled") == "cancelled"
+    assert _normalize_external_status("blocked") == "on_hold"
+    assert _normalize_external_status("not started") == "draft"
+    assert _normalize_external_status(None) is None
+    assert _normalize_external_status("") is None
+    assert _normalize_external_status("weird-status") is None

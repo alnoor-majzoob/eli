@@ -35,21 +35,25 @@ export async function listAiSuggestions(params?: {
   kind?: string;
   limit?: number;
 }): Promise<AiSuggestion[]> {
-  const { data } = await api.GET("/api/v1/ai/suggestions" as any, {
-    params: {
-      query: {
-        status: params?.status ?? undefined,
-        kind: params?.kind ?? undefined,
-        limit: params?.limit ?? 50,
+  return ensureOk(
+    await api.GET("/api/v1/ai/suggestions" as any, {
+      params: {
+        query: {
+          status: params?.status ?? undefined,
+          kind: params?.kind ?? undefined,
+          limit: params?.limit ?? 50,
+        },
       },
-    },
-  });
-  return (data ?? []) as AiSuggestion[];
+    }),
+    "Unable to load suggestions.",
+  ) as AiSuggestion[];
 }
 
 export async function getAiSuggestionDetail(id: string): Promise<AiSuggestionDetail> {
-  const { data } = await api.GET(`/api/v1/ai/suggestions/${id}` as any, {});
-  return (data ?? {}) as AiSuggestionDetail;
+  return ensureOk(
+    await api.GET(`/api/v1/ai/suggestions/${id}` as any, {}),
+    "Unable to load suggestion.",
+  ) as AiSuggestionDetail;
 }
 
 export async function acceptAiSuggestion(
@@ -58,9 +62,7 @@ export async function acceptAiSuggestion(
   reason?: string,
 ): Promise<AiSuggestion> {
   const body =
-    editedPayload !== undefined || reason
-      ? { payload: editedPayload, reason }
-      : undefined;
+    editedPayload !== undefined || reason ? { payload: editedPayload, reason } : undefined;
   const result = await api.POST(`/api/v1/ai/suggestions/${id}/accept` as any, { body });
   return ensureOk(result as any, "Unable to accept suggestion.") as AiSuggestion;
 }

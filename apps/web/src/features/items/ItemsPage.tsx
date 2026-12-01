@@ -10,6 +10,7 @@ import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { problemMessage } from "@/lib/api";
+import { QueryError } from "@/components/query-error";
 import { createItem, listItemsPage, submitItem, updateItemStatus } from "@/lib/api/items";
 import { PERMISSIONS, usePermissions } from "@/lib/permissions";
 
@@ -26,15 +27,19 @@ export function ItemsPage({ type, titleKey, createTitleKey }: ItemsPageProps) {
   const canEdit = can(PERMISSIONS.WORK_EDIT);
   const canSubmit = can(PERMISSIONS.WORK_EDIT) || can(PERMISSIONS.DEMAND_CREATE);
   // Demand-type creation needs demand.create; everything else needs work.edit.
-  const createPermission =
-    type === "demand" ? PERMISSIONS.DEMAND_CREATE : PERMISSIONS.WORK_EDIT;
+  const createPermission = type === "demand" ? PERMISSIONS.DEMAND_CREATE : PERMISSIONS.WORK_EDIT;
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [parentId, setParentId] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const { data, isLoading, refetch } = useQuery({
+  const {
+    data,
+    isLoading,
+    refetch,
+    error: listError,
+  } = useQuery({
     queryKey: ["items", type],
     queryFn: () => listItemsPage({ type }),
   });
@@ -62,14 +67,10 @@ export function ItemsPage({ type, titleKey, createTitleKey }: ItemsPageProps) {
         description: description.trim() || null,
         parent_id: parentId || null,
       });
-      if (response.id) {
-        setTitle("");
-        setDescription("");
-        setParentId("");
-        void navigate(`/items/${response.id}`);
-      } else if (response.detail) {
-        throw new Error(String(response.detail));
-      }
+      setTitle("");
+      setDescription("");
+      setParentId("");
+      void navigate(`/items/${response.id}`);
     });
   };
 
@@ -88,41 +89,56 @@ export function ItemsPage({ type, titleKey, createTitleKey }: ItemsPageProps) {
 
       <Can permission={createPermission}>
         <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t(createTitleKey)}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <input
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            placeholder={t("common.createItemTitle")}
-            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-          />
-          <input
-            value={description}
-            onChange={(event) => setDescription(event.target.value)}
-            placeholder={t("common.description")}
-            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-          />
-          <input
-            value={parentId}
-            onChange={(event) => setParentId(event.target.value)}
-            placeholder={t("common.parentId")}
-            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-          />
-          <Button size="sm" disabled={busy || !title.trim()} onClick={() => void create()}>
-            {t("common.create")}
-          </Button>
-          {error ? (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          ) : null}
-        </CardContent>
+          <CardHeader>
+            <CardTitle className="text-base">{t(createTitleKey)}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <form
+              className="space-y-3"
+              noValidate
+              aria-busy={busy}
+              onSubmit={(event) => {
+                event.preventDefault();
+                void create();
+              }}
+            >
+              <input
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                placeholder={t("common.createItemTitle")}
+                aria-label={t("common.createItemTitle")}
+                required
+                className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              />
+              <input
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder={t("common.description")}
+                aria-label={t("common.description")}
+                className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              />
+              <input
+                value={parentId}
+                onChange={(event) => setParentId(event.target.value)}
+                placeholder={t("common.parentId")}
+                aria-label={t("common.parentId")}
+                className="h-9 w-full rounded-md border bg-background px-3 text-sm"
+              />
+              <Button type="submit" size="sm" disabled={busy || !title.trim()} aria-busy={busy}>
+                {t("common.create")}
+              </Button>
+            </form>
+            {error ? (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            ) : null}
+          </CardContent>
         </Card>
       </Can>
 
       <div className="space-y-3">
+        <QueryError error={listError} onRetry={() => void refetch()} />
         {items.map((item: any) => (
           <WorkItemSummaryCard
             key={item.id}
@@ -136,8 +152,7 @@ export function ItemsPage({ type, titleKey, createTitleKey }: ItemsPageProps) {
             }
             onSubmit={(item) =>
               run(async () => {
-                const response = await submitItem(item.id);
-                if (response.code) throw new Error(String(response.detail));
+                await submitItem(item.id);
               })
             }
           />
@@ -164,7 +179,8 @@ function WorkItemSummaryCard({
   onSubmit: (item: any) => void;
 }) {
   const { t } = useTranslation();
-  const writable = (canEdit || canSubmit) && ["draft", "submitted", "active", "on_hold"].includes(item.status);
+  const writable =
+    (canEdit || canSubmit) && ["draft", "submitted", "active", "on_hold"].includes(item.status);
   return (
     <Card className="overflow-hidden">
       <div className="h-1 w-full bg-gradient-to-r from-border via-primary/40 to-border" />
@@ -191,9 +207,9 @@ function WorkItemSummaryCard({
             <div className="flex items-center gap-2">
               {item.status === "submitted" ? (
                 canSubmit ? (
-                <Button size="sm" variant="outline" onClick={() => onSubmit(item)}>
-                  {t("common.submit")}
-                </Button>
+                  <Button size="sm" variant="outline" onClick={() => onSubmit(item)}>
+                    {t("common.submit")}
+                  </Button>
                 ) : null
               ) : (
                 canEdit &&
@@ -229,7 +245,6 @@ function nextStatus(status: string): string {
 
 function statusVariant(status: string): BadgeProps["variant"] {
   if (status === "active" || status === "approved" || status === "completed") return "success";
-  if (status === "completed") return "success";
   if (status === "draft") return "muted";
   if (status === "rejected" || status === "cancelled") return "destructive";
   return "warning";

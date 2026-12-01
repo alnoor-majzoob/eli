@@ -9,7 +9,14 @@ import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { problemMessage } from "@/lib/api";
-import { getItem, updateItem, deleteItem, submitItem, listLinks, deleteLink } from "@/lib/api/items";
+import {
+  getItem,
+  updateItem,
+  deleteItem,
+  submitItem,
+  listLinks,
+  deleteLink,
+} from "@/lib/api/items";
 import { listAudit } from "@/lib/api/audit";
 import { PERMISSIONS, usePermissions } from "@/lib/permissions";
 
@@ -35,20 +42,28 @@ export function ItemDetailPage() {
       const [itemData, linksData, auditData] = await Promise.allSettled([
         getItem(id),
         listLinks(id),
-        canViewAudit
-          ? listAudit({ entity_id: id, entity_type: "work_item" })
-          : Promise.resolve([]),
+        canViewAudit ? listAudit({ entity_id: id, entity_type: "work_item" }) : Promise.resolve([]),
       ]);
       if (!active) return;
-      setItem(itemData.status === "fulfilled" ? itemData.value : null);
+      if (itemData.status === "fulfilled" && itemData.value) {
+        setItem(itemData.value);
+        setTitle(itemData.value.title);
+      } else {
+        setItem(null);
+        setError(
+          problemMessage(
+            itemData.status === "rejected" ? itemData.reason : null,
+            t("common.error"),
+          ),
+        );
+      }
       setLinks(linksData.status === "fulfilled" ? linksData.value : []);
       setAudit(auditData.status === "fulfilled" ? auditData.value : []);
-      if (itemData.status === "fulfilled" && itemData.value) setTitle(itemData.value.title);
     });
     return () => {
       active = false;
     };
-  }, [id, canViewAudit]);
+  }, [id, canViewAudit, t]);
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -113,10 +128,15 @@ export function ItemDetailPage() {
                   <Button
                     size="sm"
                     className="mt-3"
-                    disabled={busy}
+                    disabled={busy || !title.trim()}
                     onClick={() =>
                       void run(async () => {
-                        await updateItem(id!, { title: title.trim() });
+                        const next = title.trim();
+                        if (!next) {
+                          setError(t("common.titleRequired"));
+                          return;
+                        }
+                        await updateItem(id!, { title: next });
                       })
                     }
                   >
@@ -211,24 +231,24 @@ export function ItemDetailPage() {
           </Card>
 
           {canViewAudit ? (
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">{t("common.recent")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-2 text-sm">
-                {audit.map((entry) => (
-                  <li key={entry.seq} className="rounded-md border p-2 text-xs">
-                    <span className="font-semibold">{entry.action}</span>
-                    {entry.reason ? <span className="ml-2">{entry.reason}</span> : null}
-                  </li>
-                ))}
-                {audit.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">{t("common.noItems")}</p>
-                ) : null}
-              </ul>
-            </CardContent>
-          </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">{t("common.recent")}</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="space-y-2 text-sm">
+                  {audit.map((entry) => (
+                    <li key={entry.seq} className="rounded-md border p-2 text-xs">
+                      <span className="font-semibold">{entry.action}</span>
+                      {entry.reason ? <span className="ml-2">{entry.reason}</span> : null}
+                    </li>
+                  ))}
+                  {audit.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">{t("common.noItems")}</p>
+                  ) : null}
+                </ul>
+              </CardContent>
+            </Card>
           ) : null}
         </div>
 
@@ -245,8 +265,7 @@ export function ItemDetailPage() {
                 onClick={() => {
                   if (!window.confirm(t("common.confirmDelete"))) return;
                   void run(async () => {
-                    const errorData = await deleteItem(id!);
-                    if (errorData) throw new Error(String(errorData));
+                    await deleteItem(id!);
                     void navigate("/");
                   });
                 }}

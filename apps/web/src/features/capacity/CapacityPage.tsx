@@ -16,7 +16,6 @@ import {
   promoteScenario,
   requestOptimiserOptions,
   type Allocation,
-  type Scenario,
   updateAllocation,
 } from "@/lib/api/capacity";
 import { listUsers } from "@/lib/api/users";
@@ -96,7 +95,12 @@ export function CapacityPage() {
   };
 
   const refetchAll = () =>
-    Promise.all([heatmapRefetch(), conflictsRefetch(), optionsRefetch(), scenariosRefetch()]);
+    Promise.allSettled([
+      heatmapRefetch(),
+      conflictsRefetch(),
+      optionsRefetch(),
+      scenariosRefetch(),
+    ]);
 
   const createAlloc = () =>
     void run(async () => {
@@ -134,9 +138,16 @@ export function CapacityPage() {
 
   const saveAllocHours = (allocation: Allocation) =>
     void run(async () => {
-      await updateAllocation(allocation.id, {
-        hours_per_week: editingAllocHours.trim() ? Number.parseFloat(editingAllocHours) : null,
-      });
+      const trimmed = editingAllocHours.trim();
+      let hours: number | null = null;
+      if (trimmed) {
+        hours = Number.parseFloat(trimmed);
+        if (!Number.isFinite(hours) || hours <= 0) {
+          setError(t("capacity.allocationInvalidHours"));
+          return;
+        }
+      }
+      await updateAllocation(allocation.id, { hours_per_week: hours });
       setEditingAllocId(null);
       await allocationsRefetch();
     });
@@ -189,118 +200,132 @@ export function CapacityPage() {
       </Card>
 
       {canAllocate ? (
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("capacity.allocations")}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={allocForm.resourceId}
-              onChange={(event) => setAllocForm((f) => ({ ...f, resourceId: event.target.value }))}
-              aria-label={t("capacity.allocationResource")}
-              className="h-8 rounded-md border bg-background px-2 text-xs"
-            >
-              <option value="">{t("capacity.allocationResource")}…</option>
-              {users.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.name}
-                </option>
-              ))}
-            </select>
-            <input
-              value={allocForm.workItemId}
-              onChange={(event) => setAllocForm((f) => ({ ...f, workItemId: event.target.value }))}
-              placeholder={t("capacity.allocationWorkItem")}
-              aria-label={t("capacity.allocationWorkItem")}
-              className="h-8 w-64 rounded-md border bg-background px-2 text-xs"
-            />
-            <input
-              type="date"
-              value={allocForm.startDate}
-              onChange={(event) => setAllocForm((f) => ({ ...f, startDate: event.target.value }))}
-              aria-label={t("capacity.allocationStart")}
-              className="h-8 rounded-md border bg-background px-2 text-xs"
-            />
-            <input
-              type="date"
-              value={allocForm.endDate}
-              onChange={(event) => setAllocForm((f) => ({ ...f, endDate: event.target.value }))}
-              aria-label={t("capacity.allocationEnd")}
-              className="h-8 rounded-md border bg-background px-2 text-xs"
-            />
-            <input
-              value={allocForm.hoursPerWeek}
-              onChange={(event) =>
-                setAllocForm((f) => ({ ...f, hoursPerWeek: event.target.value }))
-              }
-              placeholder={t("capacity.allocationHoursPerWeek")}
-              aria-label={t("capacity.allocationHoursPerWeek")}
-              className="h-8 w-20 rounded-md border bg-background px-2 text-xs"
-            />
-            <Button
-              size="sm"
-              disabled={!allocForm.resourceId || !allocForm.startDate || !allocForm.endDate}
-              onClick={createAlloc}
-            >
-              {t("capacity.allocationCreate")}
-            </Button>
-          </div>
-          {allocationRows.map((allocation) => (
-            <div
-              key={allocation.id}
-              className="flex flex-wrap items-center gap-2 text-sm"
-              data-testid="capacity-allocation-row"
-            >
-              <span className="font-medium">
-                {users.find((user) => user.id === allocation.resource_id)?.name ??
-                  allocation.resource_id.slice(0, 8)}
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {allocation.start_date} → {allocation.end_date}
-              </span>
-              {editingAllocId === allocation.id ? (
-                <>
-                  <input
-                    value={editingAllocHours}
-                    onChange={(event) => setEditingAllocHours(event.target.value)}
-                    aria-label={t("capacity.allocationHoursPerWeek")}
-                    className="h-8 w-20 rounded-md border bg-background px-2 text-xs"
-                  />
-                  <Button size="sm" variant="outline" onClick={() => saveAllocHours(allocation)}>
-                    {t("capacity.allocationSave")}
-                  </Button>
-                  <Button size="sm" variant="ghost" onClick={() => setEditingAllocId(null)}>
-                    {t("capacity.allocationCancel")}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <span className="text-xs text-muted-foreground">
-                    {allocation.hours_per_week ?? "—"} h/wk
-                  </span>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setEditingAllocId(allocation.id);
-                      setEditingAllocHours(String(allocation.hours_per_week ?? ""));
-                    }}
-                  >
-                    {t("capacity.allocationEdit")}
-                  </Button>
-                </>
-              )}
-              {allocation.locked ? (
-                <Badge variant="muted">{t("capacity.allocationLocked")}</Badge>
-              ) : null}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t("capacity.allocations")}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={allocForm.resourceId}
+                onChange={(event) =>
+                  setAllocForm((f) => ({ ...f, resourceId: event.target.value }))
+                }
+                aria-label={t("capacity.allocationResource")}
+                className="h-8 rounded-md border bg-background px-2 text-xs"
+              >
+                <option value="">{t("capacity.allocationResource")}…</option>
+                {users.map((user) => (
+                  <option key={user.id} value={user.id}>
+                    {user.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                value={allocForm.workItemId}
+                onChange={(event) =>
+                  setAllocForm((f) => ({ ...f, workItemId: event.target.value }))
+                }
+                placeholder={t("capacity.allocationWorkItem")}
+                aria-label={t("capacity.allocationWorkItem")}
+                className="h-8 w-64 rounded-md border bg-background px-2 text-xs"
+              />
+              <input
+                type="date"
+                value={allocForm.startDate}
+                onChange={(event) => setAllocForm((f) => ({ ...f, startDate: event.target.value }))}
+                aria-label={t("capacity.allocationStart")}
+                className="h-8 rounded-md border bg-background px-2 text-xs"
+              />
+              <input
+                type="date"
+                value={allocForm.endDate}
+                onChange={(event) => setAllocForm((f) => ({ ...f, endDate: event.target.value }))}
+                aria-label={t("capacity.allocationEnd")}
+                className="h-8 rounded-md border bg-background px-2 text-xs"
+              />
+              <input
+                type="number"
+                min="0"
+                step="0.5"
+                value={allocForm.hoursPerWeek}
+                onChange={(event) =>
+                  setAllocForm((f) => ({ ...f, hoursPerWeek: event.target.value }))
+                }
+                placeholder={t("capacity.allocationHoursPerWeek")}
+                aria-label={t("capacity.allocationHoursPerWeek")}
+                className="h-8 w-20 rounded-md border bg-background px-2 text-xs"
+              />
+              <Button
+                size="sm"
+                disabled={!allocForm.resourceId || !allocForm.startDate || !allocForm.endDate}
+                onClick={createAlloc}
+              >
+                {t("capacity.allocationCreate")}
+              </Button>
             </div>
-          ))}
-          {allocationRows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("capacity.noAllocations")}</p>
-          ) : null}
-        </CardContent>
-      </Card>
+            {allocationRows.map((allocation) => (
+              <div
+                key={allocation.id}
+                className="flex flex-wrap items-center gap-2 text-sm"
+                data-testid="capacity-allocation-row"
+              >
+                <span className="font-medium">
+                  {users.find((user) => user.id === allocation.resource_id)?.name ??
+                    allocation.resource_id.slice(0, 8)}
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {allocation.start_date} → {allocation.end_date}
+                </span>
+                {editingAllocId === allocation.id ? (
+                  <>
+                    <input
+                      value={editingAllocHours}
+                      onChange={(event) => setEditingAllocHours(event.target.value)}
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      aria-label={t("capacity.allocationHoursPerWeek")}
+                      className="h-8 w-20 rounded-md border bg-background px-2 text-xs"
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void saveAllocHours(allocation)}
+                    >
+                      {t("capacity.allocationSave")}
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setEditingAllocId(null)}>
+                      {t("capacity.allocationCancel")}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-xs text-muted-foreground">
+                      {allocation.hours_per_week ?? "—"} {t("capacity.hoursPerWeekShort")}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setEditingAllocId(allocation.id);
+                        setEditingAllocHours(String(allocation.hours_per_week ?? ""));
+                      }}
+                    >
+                      {t("capacity.allocationEdit")}
+                    </Button>
+                  </>
+                )}
+                {allocation.locked ? (
+                  <Badge variant="muted">{t("capacity.allocationLocked")}</Badge>
+                ) : null}
+              </div>
+            ))}
+            {allocationRows.length === 0 ? (
+              <p className="text-sm text-muted-foreground">{t("capacity.noAllocations")}</p>
+            ) : null}
+          </CardContent>
+        </Card>
       ) : null}
 
       <Card>
@@ -377,27 +402,30 @@ export function CapacityPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           {canAllocate ? (
-          <div className="flex gap-2">
-            <input
-              value={newScenarioName}
-              onChange={(event) => setNewScenarioName(event.target.value)}
-              placeholder={t("capacity.scenarioName")}
-              className="h-9 flex-1 rounded-md border bg-background px-3 text-sm"
-              aria-label={t("capacity.scenarioName")}
-            />
-            <Button
-              size="sm"
-              disabled={!newScenarioName.trim()}
-              onClick={() =>
-                void run(async () => {
-                  const scenario: Scenario | null = await createScenario(newScenarioName.trim());
-                  if (scenario) setNewScenarioName("");
-                })
-              }
-            >
-              {t("capacity.createScenario")}
-            </Button>
-          </div>
+            <div className="flex gap-2">
+              <input
+                value={newScenarioName}
+                onChange={(event) => setNewScenarioName(event.target.value)}
+                placeholder={t("capacity.scenarioName")}
+                className="h-9 flex-1 rounded-md border bg-background px-3 text-sm"
+                aria-label={t("capacity.scenarioName")}
+              />
+              <Button
+                size="sm"
+                disabled={!newScenarioName.trim()}
+                onClick={() =>
+                  void run(async () => {
+                    const name = newScenarioName.trim();
+                    if (!name) return;
+                    await createScenario(name);
+                    setNewScenarioName("");
+                    await refetchAll();
+                  })
+                }
+              >
+                {t("capacity.createScenario")}
+              </Button>
+            </div>
           ) : null}
           {scenarios.map((scenario) => (
             <div
@@ -411,21 +439,21 @@ export function CapacityPage() {
                 ) : null}
               </div>
               {canPromote ? (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!approverId || scenario.promoted}
-                onClick={() =>
-                  void run(async () => {
-                    if (approverId) {
-                      await promoteScenario(scenario.id, approverId);
-                      await refetchAll();
-                    }
-                  })
-                }
-              >
-                {t("capacity.promote")}
-              </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!approverId || scenario.promoted}
+                  onClick={() =>
+                    void run(async () => {
+                      if (approverId) {
+                        await promoteScenario(scenario.id, approverId);
+                        await refetchAll();
+                      }
+                    })
+                  }
+                >
+                  {t("capacity.promote")}
+                </Button>
               ) : null}
             </div>
           ))}

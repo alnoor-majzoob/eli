@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { api } from "@/lib/api";
+import { api, ensureOk } from "@/lib/api";
 
 export interface HeatmapWeek {
   week_start: string;
@@ -98,56 +98,75 @@ export interface AllocationCreate {
 }
 
 export async function getCapacityHeatmap(): Promise<HeatmapResource[]> {
-  const { data } = await api.GET("/api/v1/capacity/heatmap" as any, {});
+  const data = await ensureOk(
+    await api.GET("/api/v1/capacity/heatmap" as any, {}),
+    "Unable to load capacity heatmap.",
+  );
   return ((data as any)?.resources ?? []) as HeatmapResource[];
 }
 
 export async function getCapacityConflicts(): Promise<CapacityConflict[]> {
-  const { data } = await api.GET("/api/v1/capacity/conflicts" as any, {});
-  return (data ?? []) as CapacityConflict[];
+  return ensureOk(
+    await api.GET("/api/v1/capacity/conflicts" as any, {}),
+    "Unable to load capacity conflicts.",
+  ) as CapacityConflict[];
 }
 
 export async function requestOptimiserOptions(): Promise<OptimiserOption[]> {
-  const { data } = await api.POST("/api/v1/capacity/optimise" as any, {});
-  return (data ?? []) as OptimiserOption[];
+  return ensureOk(
+    await api.POST("/api/v1/capacity/optimise" as any, {}),
+    "Unable to run optimiser.",
+  ) as OptimiserOption[];
 }
 
 export async function listScenarios(): Promise<Scenario[]> {
-  const { data } = await api.GET("/api/v1/scenarios" as any, {});
-  return (data ?? []) as Scenario[];
+  return ensureOk(
+    await api.GET("/api/v1/scenarios" as any, {}),
+    "Unable to load scenarios.",
+  ) as Scenario[];
 }
 
 export async function createScenario(name: string): Promise<Scenario> {
-  const { data } = await api.POST("/api/v1/scenarios" as any, { body: { name } });
-  return (data ?? null) as Scenario;
+  return ensureOk(
+    await api.POST("/api/v1/scenarios" as any, { body: { name } }),
+    "Unable to create scenario.",
+  ) as Scenario;
 }
 
 export async function promoteScenario(id: string, approverId: string): Promise<Scenario> {
-  const { data } = await api.POST(`/api/v1/scenarios/${id}/promote` as any, {
-    body: { approver_id: approverId },
-  });
-  return (data ?? null) as Scenario;
+  return ensureOk(
+    await api.POST(`/api/v1/scenarios/${id}/promote` as any, { body: { approver_id: approverId } }),
+    "Unable to promote scenario.",
+  ) as Scenario;
 }
 
 export async function getScenarioMetrics(id: string): Promise<ScenarioMetrics> {
-  const { data } = await api.GET(`/api/v1/scenarios/${id}/metrics` as any, {});
-  return (data ?? null) as ScenarioMetrics;
+  return ensureOk(
+    await api.GET(`/api/v1/scenarios/${id}/metrics` as any, {}),
+    "Unable to load scenario metrics.",
+  ) as ScenarioMetrics;
 }
 
 export async function getAllocations(): Promise<Allocation[]> {
-  const { data } = await api.GET("/api/v1/allocations" as any, {});
-  return (data ?? []) as Allocation[];
+  return ensureOk(
+    await api.GET("/api/v1/allocations" as any, {}),
+    "Unable to load allocations.",
+  ) as Allocation[];
 }
 
 export async function createAllocation(payload: AllocationCreate): Promise<Allocation> {
-  const { data } = await api.POST("/api/v1/allocations" as any, { body: payload });
-  return (data ?? null) as Allocation;
+  return ensureOk(
+    await api.POST("/api/v1/allocations" as any, { body: payload }),
+    "Unable to create allocation.",
+  ) as Allocation;
 }
 
 export async function updateAllocation(
   id: string,
   payload: Partial<AllocationCreate>,
 ): Promise<Allocation> {
-  const { data } = await api.PATCH(`/api/v1/allocations/${id}` as any, { body: payload });
-  return (data ?? null) as Allocation;
+  return ensureOk(
+    await api.PATCH(`/api/v1/allocations/${id}` as any, { body: payload }),
+    "Unable to update allocation.",
+  ) as Allocation;
 }

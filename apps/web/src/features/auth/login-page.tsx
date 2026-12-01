@@ -118,7 +118,7 @@ export function LoginPage() {
             {authMode === "oidc" ? (
               <Button
                 className="w-full"
-                onClick={() => void login()}
+                onClick={() => void login().catch(() => undefined)}
                 disabled={submitting}
                 data-testid="login-submit"
               >

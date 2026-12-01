@@ -92,7 +92,7 @@ async def execute_writeback(session: AsyncSession, change_id: UUID) -> WriteBack
         raise AppError(409, "conflict", "Conflict", "Write-back change is not approved.")
     source = await _load_source(session, change.source_id)
     connector = get_connector(source.type)
-    connector.push({"action": change.action, **change.payload})
+    connector.push({"action": change.action, **(change.payload or {})})
     change.status = "executed"
     change.executed_at = utcnow()
     session.add(change)

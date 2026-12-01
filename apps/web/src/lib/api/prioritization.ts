@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { api } from "@/lib/api";
+import { api, ensureOk } from "@/lib/api";
 
 export interface PrioritizedItem {
   id: string;
@@ -30,16 +30,18 @@ export interface ScoreOverrideRead {
 }
 
 export async function getPrioritization(): Promise<PrioritizedItem[]> {
-  const { data } = await api.GET("/api/v1/prioritization" as any, {});
-  return (data ?? []) as PrioritizedItem[];
+  return ensureOk(
+    await api.GET("/api/v1/prioritization" as any, {}),
+    "Unable to load prioritization.",
+  ) as PrioritizedItem[];
 }
 
 export async function requestOverride(
   itemId: string,
   payload: OverrideCreate,
 ): Promise<ScoreOverrideRead> {
-  const { data } = await api.POST(`/api/v1/prioritization/${itemId}/override` as any, {
-    body: payload,
-  });
-  return (data ?? null) as ScoreOverrideRead;
+  return ensureOk(
+    await api.POST(`/api/v1/prioritization/${itemId}/override` as any, { body: payload }),
+    "Unable to request override.",
+  ) as ScoreOverrideRead;
 }

@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { api } from "@/lib/api";
+import { api, ensureOk } from "@/lib/api";
 
 export interface GraphNode {
   id: string;
@@ -53,27 +53,35 @@ export interface DownstreamImpactResult {
 }
 
 export async function getNeighbors(itemId: string, direction: "in" | "out" | "both" = "both") {
-  const { data } = await api.GET(`/api/v1/graph/nodes/${itemId}/neighbors` as any, {
-    params: { query: { direction, include_virtual: true } },
-  });
-  return (data ?? { node_id: "", edges: [] }) as NeighborsResult;
+  return ensureOk(
+    await api.GET(`/api/v1/graph/nodes/${itemId}/neighbors` as any, {
+      params: { query: { direction, include_virtual: true } },
+    }),
+    "Unable to load neighbours.",
+  ) as NeighborsResult;
 }
 
 export async function getLineage(itemId: string) {
-  const { data } = await api.GET(`/api/v1/graph/nodes/${itemId}/lineage` as any, {});
-  return (data ?? { items: [] }) as LineageResult;
+  return ensureOk(
+    await api.GET(`/api/v1/graph/nodes/${itemId}/lineage` as any, {}),
+    "Unable to load lineage.",
+  ) as LineageResult;
 }
 
 export async function getPath(fromId: string, toId: string) {
-  const { data } = await api.GET("/api/v1/graph/path" as any, {
-    params: { query: { from: fromId, to: toId, include_virtual: true } },
-  });
-  return (data ?? { exists: false, nodes: [], edges: [] }) as PathResult;
+  return ensureOk(
+    await api.GET("/api/v1/graph/path" as any, {
+      params: { query: { from: fromId, to: toId, include_virtual: true } },
+    }),
+    "Unable to load path.",
+  ) as PathResult;
 }
 
 export async function getDownstreamImpact(itemId: string) {
-  const { data } = await api.GET(`/api/v1/graph/nodes/${itemId}/downstream-impact` as any, {
-    params: { query: { max_depth: 6 } },
-  });
-  return (data ?? { root_id: itemId, items: [] }) as DownstreamImpactResult;
+  return ensureOk(
+    await api.GET(`/api/v1/graph/nodes/${itemId}/downstream-impact` as any, {
+      params: { query: { max_depth: 6 } },
+    }),
+    "Unable to load downstream impact.",
+  ) as DownstreamImpactResult;
 }

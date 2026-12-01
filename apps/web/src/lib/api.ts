@@ -26,17 +26,105 @@ api.use({
 });
 
 export function problemMessage(error: unknown, fallback: string): string {
-  if (error && typeof error === "object") {
-    const detail = (error as { detail?: unknown }).detail;
-    if (typeof detail === "string" && detail.trim().length > 0) {
-      return detail;
+  if (error instanceof ApiError) return error.message || fallback;
+  if (error instanceof Error && error.message.trim().length > 0 && !isGenericError(error.message)) {
+    return error.message;
+  }
+  const problem = asProblem(error);
+  if (problem) {
+    const detail = problem.detail;
+    if (typeof detail === "string" && detail.trim().length > 0) return detail.trim();
+    if (Array.isArray(detail)) {
+      const joined = detail.map(formatProblemDetail).filter(Boolean).join("; ");
+      if (joined.length > 0) return joined;
     }
-    const title = (error as { title?: unknown }).title;
-    if (typeof title === "string" && title.trim().length > 0) {
-      return title;
+    if (
+      typeof problem.message === "string" &&
+      problem.message.trim().length > 0 &&
+      !isGenericError(problem.message)
+    ) {
+      return problem.message.trim();
     }
+    if (typeof problem.title === "string" && problem.title.trim().length > 0)
+      return problem.title.trim();
+    if (typeof problem.error === "string" && problem.error.trim().length > 0)
+      return problem.error.trim();
   }
   return fallback;
+}
+
+function isGenericError(message: string): boolean {
+  return (
+    message.startsWith("Cannot read properties of") ||
+    message.startsWith("Cannot read property") ||
+    message === "Failed to fetch" ||
+    message === "NetworkError when attempting to fetch resource."
+  );
+}
+
+function formatProblemDetail(item: unknown): string {
+  if (typeof item === "string") return item;
+  if (item && typeof item === "object") {
+    const o = item as { loc?: unknown; msg?: unknown; message?: unknown; field?: unknown };
+    const msg =
+      (typeof o.msg === "string" && o.msg) || (typeof o.message === "string" && o.message) || "";
+    const loc = Array.isArray(o.loc)
+      ? o.loc.filter((p) => p !== "body" && typeof p === "string").join(".")
+      : typeof o.field === "string"
+        ? o.field
+        : "";
+    if (loc && msg) return `${loc}: ${msg}`;
+    if (msg) return msg;
+    if (loc) return loc;
+  }
+  return "";
+}
+
+interface ProblemShape {
+  detail?: unknown;
+  title?: unknown;
+  message?: unknown;
+  error?: unknown;
+}
+
+function asProblem(error: unknown): ProblemShape | null {
+  if (error && typeof error === "object") return error as ProblemShape;
+  return null;
+}
+
+/** Per-field error map (FastAPI 422 `detail` array / problem `errors`) for form field highlighting. */
+export function problemFields(error: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  const problem = asProblem(error instanceof ApiError ? error.body : error);
+  if (!problem) return out;
+  const push = (field: string, msg: string) => {
+    if (field && msg && !out[field]) out[field] = msg;
+  };
+  const collect = (items: unknown) => {
+    if (!Array.isArray(items)) return;
+    for (const item of items) {
+      if (!item || typeof item !== "object") continue;
+      const o = item as {
+        loc?: unknown;
+        msg?: unknown;
+        message?: unknown;
+        field?: unknown;
+        name?: unknown;
+      };
+      const msg =
+        (typeof o.msg === "string" && o.msg) || (typeof o.message === "string" && o.message) || "";
+      const field =
+        (typeof o.field === "string" && o.field) ||
+        (typeof o.name === "string" && o.name) ||
+        (Array.isArray(o.loc)
+          ? o.loc.filter((p) => p !== "body" && typeof p === "string").join(".")
+          : "");
+      if (msg) push(field, msg);
+    }
+  };
+  collect(problem.detail);
+  collect((problem as { errors?: unknown }).errors);
+  return out;
 }
 
 /** Error thrown for non-2xx API responses (RFC-9457 problem body attached). */
@@ -65,7 +153,7 @@ export function ensureOk<T>(
   if (!result.response.ok) {
     throw new ApiError(result.response.status, result.error ?? null, fallback);
   }
-  return (result.data ?? (undefined as T));
+  return result.data ?? (undefined as T);
 }
 
 /** Machine-readable error code from an RFC-9457 problem body, if present. */

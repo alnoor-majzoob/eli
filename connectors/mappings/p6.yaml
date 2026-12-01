@@ -3,6 +3,8 @@ mappings:
   - record_type: activity
     id_field: activity_code
     fields:
+      - canonical: activity_code
+        source: activity_code
       - canonical: title
         source: activity_name
       - canonical: description
@@ -15,6 +17,9 @@ mappings:
         transform: iso_date
       - canonical: planned_end
         source: finish_date
+        transform: iso_date
+      - canonical: forecast_end
+        source: forecast_finish
         transform: iso_date
       - canonical: attributes.duration
         source: duration

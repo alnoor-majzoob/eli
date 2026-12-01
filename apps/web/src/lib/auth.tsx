@@ -198,12 +198,16 @@ function OidcAuthBridge({ roles, children }: { roles: DemoRole[]; children: Reac
   const error = oidc.error?.message ?? null;
 
   const login = useCallback(async () => {
-    await oidc.signinRedirect();
+    try {
+      await oidc.signinRedirect();
+    } catch {
+      /* error surfaced via oidc.error -> context `error` */
+    }
   }, [oidc]);
 
   const logout = useCallback(() => {
     setApiToken(null);
-    void oidc.signoutRedirect();
+    void oidc.signoutRedirect().catch(() => undefined);
   }, [oidc]);
 
   const status: AuthStatus = oidc.isLoading

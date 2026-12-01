@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
@@ -13,6 +13,8 @@ import {
   type RadarRow,
 } from "@/lib/api/risk";
 import { PERMISSIONS, usePermissions } from "@/lib/permissions";
+import { QueryError } from "@/components/query-error";
+import { problemMessage } from "@/lib/api";
 
 function riskClass(riskScore: number): string {
   if (riskScore >= 0.8) return "text-destructive";
@@ -29,22 +31,37 @@ export function RiskPage() {
   const { t } = useTranslation();
   const { can } = usePermissions();
   const canAcknowledge = can(PERMISSIONS.WORK_EDIT);
-  const { data: radar = [] } = useQuery({
+  const {
+    data: radar = [],
+    error: radarError,
+    refetch: radarRefetch,
+  } = useQuery({
     queryKey: ["risk", "radar"],
     queryFn: getRiskRadar,
   });
-  const { data: escalations = [], refetch } = useQuery({
+  const {
+    data: escalations = [],
+    refetch,
+    error: escalationsError,
+  } = useQuery({
     queryKey: ["risk", "escalations"],
     queryFn: listEscalations,
   });
+  const [error, setError] = useState<string | null>(null);
 
   const sortedRadar = useMemo(
     () => [...radar].sort((a, b) => b.risk_score - a.risk_score),
     [radar],
   );
 
-  const acknowledge = (escalation: EscalationRow) => {
-    void acknowledgeEscalation(escalation.id).then(() => void refetch());
+  const acknowledge = async (escalation: EscalationRow) => {
+    setError(null);
+    try {
+      await acknowledgeEscalation(escalation.id);
+      await refetch();
+    } catch (cause) {
+      setError(problemMessage(cause, t("common.error")));
+    }
   };
 
   return (
@@ -54,6 +71,8 @@ export function RiskPage() {
         <p className="mt-1 text-sm text-muted-foreground">{t("risk.subtitle")}</p>
       </div>
 
+      <QueryError error={error} />
+      <QueryError error={radarError} onRetry={() => void radarRefetch()} />
       <Card>
         <CardHeader>
           <CardTitle className="text-base">{t("risk.radar")}</CardTitle>
@@ -124,6 +143,7 @@ export function RiskPage() {
           <CardTitle className="text-base">{t("risk.escalations")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
+          <QueryError error={escalationsError} onRetry={() => void refetch()} />
           {escalations.map((escalation: EscalationRow) => (
             <div
               key={escalation.id}
@@ -144,7 +164,11 @@ export function RiskPage() {
                     {escalation.status}
                   </Badge>
                   {escalation.status !== "acknowledged" && canAcknowledge ? (
-                    <Button variant="outline" size="sm" onClick={() => acknowledge(escalation)}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void acknowledge(escalation)}
+                    >
                       {t("risk.acknowledge")}
                     </Button>
                   ) : null}

@@ -67,7 +67,9 @@
       "justificationPlaceholder": "لماذا هذا المستوى؟ (يُسجل في السجل)",
       "submit": "تطبيق التجاوز",
       "cancel": "إلغاء",
-      "noApprover": "اختر الموافق للتجاوز."
+      "noApprover": "اختر الموافق للتجاوز.",
+      "justificationRequired": "المبرر مطلوب.",
+      "invalidTier": "المستوى يجب أن يكون 1–4."
     }
   },
   "capacity": {
@@ -102,7 +104,8 @@
     "allocationLocked": "مقفول",
     "allocationRequired": "المورد وتواريخ البداية والنهاية مطلوبة.",
     "allocationInvalidHours": "الساعات في الأسبوع يجب أن تكون رقمًا موجبًا.",
-    "noAllocations": "لا توجد تخصيصات بعد."
+    "noAllocations": "لا توجد تخصيصات بعد.",
+    "hoursPerWeekShort": "س/أسبوع"
   },
   "risk": {
     "title": "المخاطر والتصعيد",
@@ -215,7 +218,10 @@
     "approve": "الموافقة",
     "execute": "تنفيذ",
     "noWritebacks": "لا توجد كتابات عكسية معلقة.",
-    "secondApproverRequired": "يلزم معتمِد ثانٍ مختلف (source.approve)."
+    "secondApproverRequired": "يلزم معتمِد ثانٍ مختلف (source.approve).",
+    "nameOwnerRequired": "الاسم والمالك مطلوبان.",
+    "recordTypes": "أنواع السجلات",
+    "modes": "الأوضاع"
   },
   "header": {
     "environment": "البيئة",
@@ -323,7 +329,9 @@
     "from": "من",
     "to": "إلى",
     "totalItems": "المجموع: {{count}}",
-    "confirmDelete": "حذف هذا العنصر؟ لا يمكن التراجع."
+    "confirmDelete": "حذف هذا العنصر؟ لا يمكن التراجع.",
+    "titleRequired": "العنوان مطلوب.",
+    "saving": "جارٍ الحفظ…"
   },
   "roles": {
     "executive": "تنفيذي",
