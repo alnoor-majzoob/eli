@@ -70,7 +70,8 @@
       "noApprover": "Select the approver of the override.",
       "justificationRequired": "A justification is required.",
       "invalidTier": "Tier must be 1–4."
-    }
+    },
+    "tierHeader": "Tier"
   },
   "capacity": {
     "title": "Capacity & what-if",
@@ -157,7 +158,8 @@
     "presenterAsOfValue": "Viewing as of {{date}}",
     "presenterAutoRefresh": "Auto-refresh",
     "presenterAutoRefreshStop": "Stop auto-refresh",
-    "presenterReplayHelp": "Scrub the timeline: picking an earlier date replays the view as it was then. Pick 'Now' to return to the live view."
+    "presenterReplayHelp": "Scrub the timeline: picking an earlier date replays the view as it was then. Pick 'Now' to return to the live view.",
+    "asOf": "As of {{date}}"
   },
   "aiInbox": {
     "title": "AI inbox",
@@ -188,7 +190,10 @@
     "fieldDuePhrase": "Due phrase",
     "reviewReasonPlaceholder": "Optional note / reason",
     "saveAndAccept": "Save & accept",
-    "rejectReasonRequired": "A rejection reason is required."
+    "rejectReasonRequired": "A rejection reason is required.",
+    "reject": "Reject",
+    "rejectReasonPlaceholder": "Reason for rejection…",
+    "reviewReason": "Review reason"
   },
   "integration": {
     "title": "Connectors & sources",
@@ -278,7 +283,9 @@
     "upcoming": "Upcoming milestones",
     "pendingApprovals": "Pending approvals",
     "rag": "RAG status",
-    "total": "Total items"
+    "total": "Total items",
+    "overdue": "Overdue",
+    "recent": "Recent"
   },
   "status": {
     "healthy": "Healthy",
@@ -331,7 +338,14 @@
     "totalItems": "Total: {{count}}",
     "confirmDelete": "Delete this item? This cannot be undone.",
     "titleRequired": "A title is required.",
-    "saving": "Saving…"
+    "saving": "Saving…",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "title": "Title",
+    "action": "Action",
+    "links": "Links",
+    "recent": "Recent",
+    "asOf": "As of {{time}}"
   },
   "roles": {
     "executive": "Executive",
@@ -356,5 +370,14 @@
     "title": "Not permitted",
     "body": "Your role does not have access to this page.",
     "readOnly": "Read-only"
+  },
+  "assistant": {
+    "title": "Assistant",
+    "subtitle": "Ask questions about your work.",
+    "chat": "Chat",
+    "empty": "No messages yet.",
+    "inputPlaceholder": "Type a question…",
+    "send": "Send",
+    "toolsUsed": "Tools used"
   }
 }

@@ -70,7 +70,8 @@
       "noApprover": "اختر الموافق للتجاوز.",
       "justificationRequired": "المبرر مطلوب.",
       "invalidTier": "المستوى يجب أن يكون 1–4."
-    }
+    },
+    "tierHeader": "المستوى"
   },
   "capacity": {
     "title": "القدرة والسيناريوهات",
@@ -157,7 +158,8 @@
     "presenterAsOfValue": "العرض كموعد {{date}}",
     "presenterAutoRefresh": "تحديث تلقائي",
     "presenterAutoRefreshStop": "إيقاف التحديث التلقائي",
-    "presenterReplayHelp": "حرّك الجدول الزمني: اختيار تاريخ سابق يعيد عرض المشهد بما فيه في ذلك الوقت. اختر 'الآن' للعودة إلى المشهد المباشر."
+    "presenterReplayHelp": "حرّك الجدول الزمني: اختيار تاريخ سابق يعيد عرض المشهد بما فيه في ذلك الوقت. اختر 'الآن' للعودة إلى المشهد المباشر.",
+    "asOf": "اعتبارًا من {{date}}"
   },
   "aiInbox": {
     "title": "صندوق الذكاء الاصطناعي",
@@ -188,7 +190,10 @@
     "fieldDuePhrase": "عبارة الاستحقاق",
     "reviewReasonPlaceholder": "ملاحظة / سبب اختياري",
     "saveAndAccept": "حفظ واعتماد",
-    "rejectReasonRequired": "سبب الرفض مطلوب."
+    "rejectReasonRequired": "سبب الرفض مطلوب.",
+    "reject": "رفض",
+    "rejectReasonPlaceholder": "سبب الرفض…",
+    "reviewReason": "سبب المراجعة"
   },
   "integration": {
     "title": "الموصلات والمصادر",
@@ -278,7 +283,9 @@
     "upcoming": "المزيد من الميلودية القادمة",
     "pendingApprovals": "الموافقات القيد الإنجاز",
     "rag": "حالة RAG",
-    "total": "إجمالي البنود"
+    "total": "إجمالي البنود",
+    "overdue": "متأخر",
+    "recent": "الأخيرة"
   },
   "status": {
     "healthy": "سليم",
@@ -331,7 +338,14 @@
     "totalItems": "المجموع: {{count}}",
     "confirmDelete": "حذف هذا العنصر؟ لا يمكن التراجع.",
     "titleRequired": "العنوان مطلوب.",
-    "saving": "جارٍ الحفظ…"
+    "saving": "جارٍ الحفظ…",
+    "submit": "إرسال",
+    "cancel": "إلغاء",
+    "title": "العنوان",
+    "action": "إجراء",
+    "links": "الروابط",
+    "recent": "الأخيرة",
+    "asOf": "اعتبارًا من {{time}}"
   },
   "roles": {
     "executive": "تنفيذي",
@@ -356,5 +370,14 @@
     "title": "غير مسموح",
     "body": "دورك لا يمنح الوصول إلى هذه الصفحة.",
     "readOnly": "للقراءة فقط"
+  },
+  "assistant": {
+    "title": "المساعد",
+    "subtitle": "اسأل عن عملك.",
+    "chat": "محادثة",
+    "empty": "لا توجد رسائل بعد.",
+    "inputPlaceholder": "اكتب سؤالًا…",
+    "send": "إرسال",
+    "toolsUsed": "الأدوات المستخدمة"
   }
 }

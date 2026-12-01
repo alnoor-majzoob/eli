@@ -148,7 +148,7 @@ export function PrioritizationPage() {
                 <th className="py-2.5 pr-4 font-medium">{t("prioritization.type")}</th>
                 <th className="py-2.5 pr-4 font-medium">{t("prioritization.title")}</th>
                 <th className="py-2.5 pr-4 font-medium">{t("prioritization.score")}</th>
-                <th className="py-2.5 pr-4 font-medium">{t("prioritization.tier")}</th>
+                <th className="py-2.5 pr-4 font-medium">{t("prioritization.tierHeader")}</th>
                 <th className="py-2.5 pr-4 font-medium">{t("prioritization.rationale")}</th>
               </tr>
             </thead>
