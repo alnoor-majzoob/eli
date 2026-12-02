@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -17,7 +18,7 @@ function StatCard({
   className,
 }: {
   label: string;
-  value: number | string;
+  value: ReactNode;
   className?: string;
 }) {
   return (
@@ -29,6 +30,30 @@ function StatCard({
         <p className="text-2xl font-bold">{value}</p>
       </CardContent>
     </Card>
+  );
+}
+
+const RAG_DOT_CLASS = {
+  green: "bg-success",
+  amber: "bg-warning",
+  red: "bg-destructive",
+} as const;
+
+function RagCount({
+  tone,
+  label,
+  count,
+}: {
+  tone: keyof typeof RAG_DOT_CLASS;
+  label: string;
+  count: number;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5" title={`${label}: ${count}`}>
+      <span className={cn("size-2.5 rounded-full", RAG_DOT_CLASS[tone])} aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+      <span>{count}</span>
+    </span>
   );
 }
 
@@ -72,7 +97,13 @@ export default function DashboardPage() {
         <StatCard label={t("home.pendingApprovals")} value={pendingApprovals} />
         <StatCard
           label={t("home.rag")}
-          value={`${enumLabel(t, "rag", "green")} ${rag.green ?? 0} · ${enumLabel(t, "rag", "amber")} ${rag.amber ?? 0} · ${enumLabel(t, "rag", "red")} ${rag.red ?? 0}`}
+          value={
+            <span className="flex flex-wrap items-center gap-3">
+              <RagCount tone="green" label={enumLabel(t, "rag", "green")} count={rag.green ?? 0} />
+              <RagCount tone="amber" label={enumLabel(t, "rag", "amber")} count={rag.amber ?? 0} />
+              <RagCount tone="red" label={enumLabel(t, "rag", "red")} count={rag.red ?? 0} />
+            </span>
+          }
         />
         <StatCard label={t("nav.objectives")} value={byType.objective ?? 0} />
         <StatCard label={t("nav.demand")} value={byType.demand ?? 0} />
