@@ -2,13 +2,10 @@ import {
   Activity,
   Bot,
   CheckCircle2,
-  Cpu,
   Database,
-  HardDrive,
   KeyRound,
   ServerCog,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -148,7 +145,7 @@ export function HomePage() {
         </Badge>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <StatCard
           icon={Bot}
           label={t("home.aiModeTitle")}
@@ -220,13 +217,6 @@ export function HomePage() {
           }
           badge={<ShieldCheck className="size-4 text-success" />}
         />
-        <StatCard
-          icon={Cpu}
-          label={t("home.phaseTitle")}
-          value={t("common.phase", { number: 0 })}
-          detail={t("home.nextBody")}
-          badge={<Sparkles className="size-4 text-primary" />}
-        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
@@ -236,8 +226,7 @@ export function HomePage() {
             <CardHeader>
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <CardTitle className="text-base">{t("home.phaseTitle")}</CardTitle>
-                  <CardDescription className="mt-1">{t("home.phaseBody")}</CardDescription>
+                  <CardTitle className="text-base">{t("home.foundationTitle")}</CardTitle>
                 </div>
                 <Badge variant="success" className="shrink-0">
                   {t("home.online")}
@@ -338,16 +327,6 @@ export function HomePage() {
               />
               <StatusRow label={t("home.timezone")} value={timeZone} ok />
             </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <HardDrive className="size-4 text-primary" />
-                <CardTitle className="text-base">{t("home.nextTitle")}</CardTitle>
-              </div>
-              <CardDescription>{t("home.nextBody")}</CardDescription>
-            </CardHeader>
           </Card>
 
           <Card className="bg-sidebar text-sidebar-foreground">

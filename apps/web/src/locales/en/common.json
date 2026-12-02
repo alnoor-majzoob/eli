@@ -258,8 +258,6 @@
     "title": "Execution overview",
     "subtitle": "A single logical view of commitments, capacity and delivery confidence.",
     "welcome": "Welcome, {{name}}",
-    "phaseTitle": "Phase 0 — foundation online",
-    "phaseBody": "The platform shell, identity, audit-ready event plumbing and observability are running. Domain modules arrive in later phases.",
     "foundationTitle": "Foundation checklist",
     "foundationIdentity": "Authentication and request identity",
     "foundationOutbox": "Transactional outbox and event dispatcher",
@@ -282,8 +280,6 @@
     "objectStoreStatus": "Object store",
     "timezone": "Tenant timezone",
     "asOf": "As of {{time}}",
-    "nextTitle": "What comes next",
-    "nextBody": "Phase 1 adds RBAC, segregation of duties, audit trail, core execution entities, governance workflows and departmental dashboards.",
     "upcoming": "Upcoming milestones",
     "pendingApprovals": "Pending approvals",
     "rag": "RAG status",
@@ -310,8 +306,7 @@
     "dev": "DEV"
   },
   "common": {
-    "phase": "Phase {{number}}",
-    "comingSoon": "Coming in a later phase",
+    "comingSoon": "Coming soon",
     "loading": "Loading…",
     "error": "Something went wrong",
     "retry": "Try again",

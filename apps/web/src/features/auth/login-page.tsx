@@ -5,7 +5,6 @@ import { Navigate } from "react-router-dom";
 
 import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth";
 
@@ -75,10 +74,7 @@ export function LoginPage() {
           </ul>
         </div>
 
-        <div className="relative flex flex-wrap items-center gap-2 text-[11px] text-sidebar-muted">
-          <Badge variant="outline" className="border-sidebar-border text-sidebar-muted">
-            {t("common.phase", { number: 0 })}
-          </Badge>
+        <div className="relative text-[11px] text-sidebar-muted">
           <span>{t("auth.syntheticNote")}</span>
         </div>
       </section>
