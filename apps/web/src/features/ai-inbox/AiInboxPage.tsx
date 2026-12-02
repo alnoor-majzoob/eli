@@ -44,7 +44,7 @@ export function AiInboxPage() {
   const { t } = useTranslation();
   const { can } = usePermissions();
   const canReview = can(PERMISSIONS.AI_REVIEW) && can(PERMISSIONS.WORK_EDIT);
-  const [statusFilter, setStatusFilter] = useState("pending");
+  const [statusFilter, setStatusFilter] = useState("");
   const [kindFilter, setKindFilter] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [checked, setChecked] = useState<Set<string>>(new Set());
