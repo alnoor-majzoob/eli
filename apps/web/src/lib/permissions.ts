@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 /** Permission names mirror `apps/api/eil/modules/seed_data.py`. */
 export const PERMISSIONS = {
@@ -54,13 +55,19 @@ export function usePermissions(): {
   isAdmin: boolean;
   scope: (permission: Permission | string) => PermissionScope;
 } {
+  const { principal, status } = useAuth();
+  const subject = principal?.subject ?? null;
+  const authenticated = status === "authenticated" && !!subject;
   const query = useQuery({
-    queryKey: ["me", "permissions"],
+    // Keyed by current principal so permissions don't leak across logins;
+    // disabled until authenticated (fail-closed EMPTY_PERMISSIONS).
+    queryKey: ["me", "permissions", subject],
     queryFn: fetchEffectivePermissions,
     retry: false,
     staleTime: 30_000,
+    enabled: authenticated,
   });
-  const permissions = query.data ?? EMPTY_PERMISSIONS;
+  const permissions = authenticated ? (query.data ?? EMPTY_PERMISSIONS) : EMPTY_PERMISSIONS;
   return {
     permissions,
     isLoading: query.isLoading,
@@ -89,4 +96,3 @@ export function can(
 export function hasRole(permissions: EffectivePermissions, role: string): boolean {
   return permissions.roles.includes(role);
 }
-

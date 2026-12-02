@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import {
   createContext,
   useCallback,
@@ -131,40 +132,49 @@ function DevAuthProvider({
   config: AuthConfigResponse;
   children: ReactNode;
 }) {
+  const queryClient = useQueryClient();
   const [principal, setPrincipal] = useState<Principal | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const login = useCallback(async (role?: string) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const {
-        data,
-        error: requestError,
-        response,
-      } = await api.POST("/api/v1/auth/dev-login", { body: { role: role ?? "executive" } });
-      if (!response.ok || !data) {
-        setError(problemMessage(requestError, "Sign-in failed."));
-        return;
+  const login = useCallback(
+    async (role?: string) => {
+      setBusy(true);
+      setError(null);
+      // Bust per-user caches so permissions reflect THIS principal, not a prior login.
+      queryClient.removeQueries({ queryKey: ["me"] });
+      try {
+        const {
+          data,
+          error: requestError,
+          response,
+        } = await api.POST("/api/v1/auth/dev-login", { body: { role: role ?? "executive" } });
+        if (!response.ok || !data) {
+          setError(problemMessage(requestError, "Sign-in failed."));
+          return;
+        }
+        setApiToken(data.access_token);
+        setToken(data.access_token);
+        setPrincipal(data.principal);
+        await queryClient.invalidateQueries({ queryKey: ["me", "permissions"] });
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : "Sign-in failed.");
+      } finally {
+        setBusy(false);
       }
-      setApiToken(data.access_token);
-      setToken(data.access_token);
-      setPrincipal(data.principal);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Sign-in failed.");
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+    },
+    [queryClient],
+  );
 
   const logout = useCallback(() => {
     setApiToken(null);
     setToken(null);
     setPrincipal(null);
     setError(null);
-  }, []);
+    // Never leak cached permissions/data across users.
+    queryClient.clear();
+  }, [queryClient]);
 
   const status: AuthStatus = busy
     ? "loading"
@@ -190,6 +200,7 @@ function DevAuthProvider({
 
 function OidcAuthBridge({ roles, children }: { roles: DemoRole[]; children: ReactNode }) {
   const oidc = useOidcAuth();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     setApiToken(oidc.user?.access_token ?? null);
@@ -207,8 +218,9 @@ function OidcAuthBridge({ roles, children }: { roles: DemoRole[]; children: Reac
 
   const logout = useCallback(() => {
     setApiToken(null);
+    queryClient.clear();
     void oidc.signoutRedirect().catch(() => undefined);
-  }, [oidc]);
+  }, [oidc, queryClient]);
 
   const status: AuthStatus = oidc.isLoading
     ? "loading"
