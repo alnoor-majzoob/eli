@@ -531,11 +531,15 @@ async def test_failed_record_does_not_advance_cursor(client: AsyncClient, auth, 
     source = await _create_source(client, pm, source_type="p6-flaky")
 
     response = await client.post(f"/api/v1/integrations/sources/{source['id']}/sync", headers=pm)
-    assert response.status_code == 200, response.text
-    run = response.json()
+    assert response.status_code == 502, (
+        response.text
+    )  # sync ran but failed (not connector-unavailable)
+    body = response.json()
+    run = body["sync_run"]
     assert run["status"] == "failed"
     assert run["records_count"] == 2
     assert any("bad-1" in e for e in run["errors"])
+    assert any("bad-1" in e for e in body["errors"])
 
     async with app.state.session_factory() as session:
         fetched = (
@@ -576,3 +580,44 @@ def test_status_normalization_vocab() -> None:
     assert _normalize_external_status(None) is None
     assert _normalize_external_status("") is None
     assert _normalize_external_status("weird-status") is None
+
+
+async def test_sync_unavailable_returns_503(client: AsyncClient, auth, app) -> None:
+    """Connector/source-system unreachable → HTTP 503 + persisted failed SyncRun."""
+    from connectors.sdk.protocol import ConnectorUnavailableError
+
+    pm = await auth("integration_admin")
+
+    class UnavailableConnector(FakeConnector):
+        system = "p6-unavailable"
+        mapping_path = FakeConnector.mapping_path
+
+        def pull(self, since_cursor: str | None = None):
+            raise ConnectorUnavailableError("http://localhost:9103 unreachable: Connection refused")
+            yield  # pragma: no cover
+
+    register(UnavailableConnector)
+    source = await _create_source(client, pm, source_type="p6-unavailable")
+
+    response = await client.post(f"/api/v1/integrations/sources/{source['id']}/sync", headers=pm)
+    assert response.status_code == 503, response.text
+    body = response.json()
+    assert body["code"] == "connector_unavailable"
+    assert "pull" in (body.get("detail") or "") or body["errors"]
+    run = body["sync_run"]
+    assert run["status"] == "failed"
+    assert run["finished_at"] is not None
+
+    async with app.state.session_factory() as session:
+        latest = (
+            (
+                await session.execute(
+                    select(SyncRun)
+                    .where(SyncRun.source_id == UUID(source["id"]))
+                    .order_by(SyncRun.started_at.desc())
+                )
+            )
+            .scalars()
+            .first()
+        )
+        assert latest is not None and latest.status == "failed"

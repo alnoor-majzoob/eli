@@ -15,6 +15,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
+from connectors.sdk.protocol import ConnectorUnavailableError
 from connectors.sdk.urls import validate_connector_url
 
 _SIM_PORTS: dict[str, int] = {
@@ -67,7 +68,9 @@ def fetch_events(base_url: str, since_cursor: str | None = None) -> list[dict[st
             last_exc = exc
             if attempt < _retries():
                 time.sleep(0.1 * (attempt + 1))
-    raise last_exc if last_exc is not None else RuntimeError("fetch_events failed")
+    raise ConnectorUnavailableError(
+        f"{base_url} unreachable: {last_exc}"
+    ) from last_exc
 
 
 def post_event(base_url: str, record: dict[str, Any], timeout: float = 5.0) -> dict[str, Any]:

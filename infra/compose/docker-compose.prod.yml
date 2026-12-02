@@ -52,6 +52,7 @@ x-api-env: &api-env
   CONNECTOR_MODE_ERP: ${CONNECTOR_MODE_ERP:-sim}
   CONNECTOR_MODE_HR: ${CONNECTOR_MODE_HR:-sim}
   M365_SIM_URL: ${M365_SIM_URL:-http://m365-sim:9105}
+  ERP_SIM_URL: ${ERP_SIM_URL:-http://erp-sim:9103}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
   LOG_FORMAT: json
   METRICS_ENABLED: "true"
@@ -107,6 +108,8 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      erp-sim:
         condition: service_healthy
     healthcheck:
       test:
@@ -270,6 +273,24 @@ services:
     profiles: ["extras"]
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8025/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *default-logging
+
+  erp-sim:
+    build:
+      context: ../..
+      dockerfile: apps/mocks/erp_sim/Dockerfile
+    ports:
+      - "127.0.0.1:${ERP_SIM_PORT:-19103}:9103"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'python -c "import urllib.request; urllib.request.urlopen(''http://127.0.0.1:9103/health'', timeout=3)"',
+        ]
       interval: 10s
       timeout: 5s
       retries: 10

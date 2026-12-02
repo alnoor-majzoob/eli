@@ -59,3 +59,7 @@ class Connector(Protocol):
 
 class NotSupportedError(RuntimeError):
     """Raised by skeleton connectors/modes without a live adapter."""
+
+
+class ConnectorUnavailableError(NotSupportedError):
+    """Connector's source system/simulator is unreachable (e.g. connection refused)."""

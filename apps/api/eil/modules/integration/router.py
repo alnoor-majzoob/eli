@@ -212,7 +212,23 @@ async def source_delete(source_id: UUID, ctx: CtxAdmin, session: Db) -> None:
 async def source_sync(source_id: UUID, ctx: CtxAdmin, session: Db) -> SyncRunRead:
     source = await _get_source(session, source_id)
     run = await sync_source(session, source, triggered_by="api")
-    return SyncRunRead.model_validate(run)
+    body = SyncRunRead.model_validate(run)
+    if run.status == "failed":
+        errors = list(run.errors or [])
+        # 503: connector / source-system unreachable ("pull:"); 502: sync ran but failed.
+        connector_unavailable = any(e.startswith("pull:") for e in errors)
+        raise AppError(
+            503 if connector_unavailable else 502,
+            "connector_unavailable" if connector_unavailable else "sync_failed",
+            "Connector unavailable" if connector_unavailable else "Sync failed",
+            run.last_error or (errors[0] if errors else "Sync failed."),
+            extra={
+                "sync_run": body.model_dump(mode="json"),
+                "errors": errors,
+                "source_id": str(source.id),
+            },
+        )
+    return body
 
 
 @router.get("/integrations/sources/{source_id}/status", response_model=ApprovedSourceStatusRead)
