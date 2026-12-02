@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CardSkeleton, ListSkeleton, PanelSkeleton, SkeletonGroup } from "@/components/skeletons";
 import { getBenefitRollup, type BenefitRollupRow } from "@/lib/api/executive";
 import { getExecutiveSummary } from "@/lib/api/executive";
 import { getRiskRadar, listEscalations } from "@/lib/api/risk";
@@ -10,7 +12,30 @@ import { ExecutivePanels } from "./ExecutivePanels";
 
 const f2 = (value: number | null) => (value === null ? "—" : formatNumber(value, 2));
 
-function BenefitRollupPanel({ rollup }: { rollup: BenefitRollupRow[] }) {
+function ExecutiveSkeleton({ label }: { label: string }) {
+  return (
+    <SkeletonGroup label={label} className="mx-auto max-w-6xl space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-52" />
+        <Skeleton className="h-4 w-2/3" />
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: 5 }).map((_, index) => (
+          <PanelSkeleton key={index} />
+        ))}
+      </div>
+      <CardSkeleton rows={3} />
+    </SkeletonGroup>
+  );
+}
+
+function BenefitRollupPanel({
+  rollup,
+  loading,
+}: {
+  rollup: BenefitRollupRow[];
+  loading?: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <Card>
@@ -19,7 +44,12 @@ function BenefitRollupPanel({ rollup }: { rollup: BenefitRollupRow[] }) {
           {t("executive.benefitRollup")}
         </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3" aria-busy={loading}>
+        {loading ? (
+          <SkeletonGroup label={t("common.loading")}>
+            <ListSkeleton rows={3} />
+          </SkeletonGroup>
+        ) : null}
         {rollup.map((row) => (
           <div
             key={row.objective_id}
@@ -39,7 +69,7 @@ function BenefitRollupPanel({ rollup }: { rollup: BenefitRollupRow[] }) {
             </div>
           </div>
         ))}
-        {rollup.length === 0 ? (
+        {rollup.length === 0 && !loading ? (
           <p className="text-sm text-muted-foreground">{t("executive.noItems")}</p>
         ) : null}
       </CardContent>
@@ -49,11 +79,11 @@ function BenefitRollupPanel({ rollup }: { rollup: BenefitRollupRow[] }) {
 
 export function ExecutivePage() {
   const { t } = useTranslation();
-  const { data: summary } = useQuery({
+  const { data: summary, isLoading: summaryLoading } = useQuery({
     queryKey: ["executive", "summary"],
     queryFn: () => getExecutiveSummary(),
   });
-  const { data: rollup = [] } = useQuery({
+  const { data: rollup = [], isLoading: rollupLoading } = useQuery({
     queryKey: ["executive", "benefit-rollup"],
     queryFn: getBenefitRollup,
   });
@@ -62,6 +92,10 @@ export function ExecutivePage() {
     queryKey: ["risk", "escalations"],
     queryFn: listEscalations,
   });
+
+  if (summaryLoading) {
+    return <ExecutiveSkeleton label={t("common.loading")} />;
+  }
 
   if (!summary) {
     return null;
@@ -81,7 +115,7 @@ export function ExecutivePage() {
         escalations={escalations}
         variant="compact"
       />
-      <BenefitRollupPanel rollup={rollup} />
+      <BenefitRollupPanel rollup={rollup} loading={rollupLoading} />
     </div>
   );
 }

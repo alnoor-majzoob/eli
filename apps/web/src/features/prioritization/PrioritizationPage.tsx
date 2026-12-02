@@ -8,6 +8,7 @@ import { Link } from "react-router-dom";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TableRowsSkeleton } from "@/components/skeletons";
 import { problemMessage } from "@/lib/api";
 import { getPrioritization, requestOverride, type PrioritizedItem } from "@/lib/api/prioritization";
 import { listUsers, type UserRead } from "@/lib/api/users";
@@ -142,7 +143,11 @@ export function PrioritizationPage() {
           <CardTitle className="text-base">{t("prioritization.cutLineInfo")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-sm" data-testid="prioritization-table">
+          <table
+            className="w-full text-sm"
+            data-testid="prioritization-table"
+            aria-busy={isLoading}
+          >
             <thead>
               <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
                 <th className="py-2.5 pr-4 font-medium" />
@@ -155,6 +160,7 @@ export function PrioritizationPage() {
               </tr>
             </thead>
             <tbody>
+              {isLoading ? <TableRowsSkeleton rows={6} columns={7} /> : null}
               {items.map((item, index) => {
                 const summary = rationaleSummary(t, item.rationale);
                 const isExpanded = expandedId === item.id;
@@ -282,7 +288,7 @@ export function PrioritizationPage() {
               })}
             </tbody>
           </table>
-          {items.length === 0 ? (
+          {items.length === 0 && !isLoading ? (
             <p
               data-testid="prioritization-empty"
               className="py-8 text-center text-sm text-muted-foreground"

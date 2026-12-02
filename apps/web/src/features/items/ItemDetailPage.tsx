@@ -9,6 +9,8 @@ import { QueryError } from "@/components/query-error";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CardSkeleton, ListSkeleton, SkeletonGroup } from "@/components/skeletons";
 import { problemMessage } from "@/lib/api";
 import {
   getItem,
@@ -22,6 +24,31 @@ import { listAudit } from "@/lib/api/audit";
 import { enumLabel, formatDateTime } from "@/lib/labels";
 import { useWorkItemLookup } from "@/lib/lookups";
 import { PERMISSIONS, usePermissions } from "@/lib/permissions";
+
+function ItemDetailSkeleton({ label }: { label: string }) {
+  return (
+    <SkeletonGroup label={label} className="mx-auto max-w-5xl space-y-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="h-5 w-32" />
+        </div>
+        <Skeleton className="h-9 w-20" />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+        <div className="space-y-6">
+          <CardSkeleton rows={1} />
+          <CardSkeleton rows={2} />
+          <CardSkeleton rows={1} />
+        </div>
+        <div className="space-y-6">
+          <CardSkeleton rows={1} />
+          <CardSkeleton rows={2} />
+        </div>
+      </div>
+    </SkeletonGroup>
+  );
+}
 
 export function ItemDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -91,9 +118,7 @@ export function ItemDetailPage() {
   }
 
   if (itemQuery.isPending) {
-    return (
-      <div className="py-16 text-center text-sm text-muted-foreground">{t("common.loading")}</div>
-    );
+    return <ItemDetailSkeleton label={t("common.loading")} />;
   }
 
   if (itemQuery.isError) {
@@ -184,7 +209,9 @@ export function ItemDetailPage() {
             </CardHeader>
             <CardContent>
               {linksQuery.isLoading ? (
-                <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
+                <SkeletonGroup label={t("common.loading")}>
+                  <ListSkeleton rows={2} />
+                </SkeletonGroup>
               ) : linksQuery.isError ? (
                 <QueryError
                   error={linksQuery.error}
@@ -278,7 +305,9 @@ export function ItemDetailPage() {
               </CardHeader>
               <CardContent>
                 {auditQuery.isLoading ? (
-                  <p className="text-sm text-muted-foreground">{t("common.loading")}</p>
+                  <SkeletonGroup label={t("common.loading")}>
+                    <ListSkeleton rows={2} />
+                  </SkeletonGroup>
                 ) : auditQuery.isError ? (
                   <QueryError
                     error={auditQuery.error}

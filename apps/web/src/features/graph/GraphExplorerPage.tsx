@@ -19,6 +19,8 @@ import "@xyflow/react/dist/style.css";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonGroup } from "@/components/skeletons";
 import { getDownstreamImpact, getLineage, getNeighbors, type GraphNode } from "@/lib/api/graph";
 import { enumLabel, formatDate } from "@/lib/labels";
 import { listItemsPage } from "@/lib/api/items";
@@ -293,6 +295,18 @@ export function GraphExplorerPage() {
       </div>
 
       <div className="relative min-h-0 flex-1">
+        {lineageQuery.isLoading ? (
+          <div className="absolute inset-0 z-20 bg-background/70 p-6 backdrop-blur-[1px]">
+            <SkeletonGroup
+              label={t("common.loading")}
+              className="flex h-full flex-wrap content-center items-center justify-center gap-8 rounded-lg border bg-card/70"
+            >
+              {Array.from({ length: 5 }).map((_, index) => (
+                <Skeleton key={index} className="h-16 w-36" />
+              ))}
+            </SkeletonGroup>
+          </div>
+        ) : null}
         <ReactFlow
           nodes={visibleNodes}
           edges={visibleEdges}
@@ -479,7 +493,13 @@ export function GraphExplorerPage() {
                 {impactQuery.isError ? (
                   <p className="text-xs text-destructive">{t("common.error")}</p>
                 ) : null}
-                {(impactQuery.data?.items ?? []).length === 0 ? (
+                {impactQuery.isLoading ? (
+                  <SkeletonGroup label={t("common.loading")} className="space-y-2">
+                    <Skeleton className="h-6 w-full" />
+                    <Skeleton className="h-6 w-2/3" />
+                  </SkeletonGroup>
+                ) : null}
+                {(impactQuery.data?.items ?? []).length === 0 && !impactQuery.isLoading ? (
                   <p className="text-xs text-muted-foreground">{t("graph.noImpact")}</p>
                 ) : null}
                 <div className="max-h-40 space-y-1 overflow-y-auto">

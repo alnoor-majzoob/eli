@@ -75,10 +75,19 @@ describe("item detail page", () => {
     deleteLink.mockReset().mockResolvedValue(undefined);
   });
 
+  it("shows a skeleton while the item is loading", () => {
+    getItem.mockReturnValue(new Promise(() => {}));
+    renderPage();
+
+    expect(screen.getByRole("status")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Bridge inspection" })).not.toBeInTheDocument();
+  });
+
   it("renders the item once loaded", async () => {
     renderPage();
 
     expect(await screen.findByRole("heading", { name: "Bridge inspection" })).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(getItem).toHaveBeenCalledWith("item-1");
   });
 

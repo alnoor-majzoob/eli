@@ -6,6 +6,13 @@ import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ListSkeleton,
+  SkeletonGroup,
+  StatsSkeleton,
+  TableRowsSkeleton,
+} from "@/components/skeletons";
 import { getDashboard } from "@/lib/api/dashboard";
 import { listInbox } from "@/lib/api/approvals";
 import { enumLabel, formatDate, formatDateTime, roleLabel } from "@/lib/labels";
@@ -30,6 +37,42 @@ function StatCard({
         <p className="text-2xl font-bold">{value}</p>
       </CardContent>
     </Card>
+  );
+}
+
+function DashboardSkeleton({ label }: { label: string }) {
+  return (
+    <SkeletonGroup label={label} className="mx-auto max-w-6xl space-y-6">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <Skeleton className="h-8 w-44" />
+        <Skeleton className="h-5 w-40" />
+      </div>
+      <StatsSkeleton count={6} />
+      <div className="grid gap-6 lg:grid-cols-3">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <Card key={index}>
+            <CardHeader>
+              <Skeleton className="h-4 w-28" />
+            </CardHeader>
+            <CardContent>
+              <ListSkeleton rows={4} />
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+      <Card>
+        <CardHeader>
+          <Skeleton className="h-4 w-32" />
+        </CardHeader>
+        <CardContent>
+          <table className="w-full">
+            <tbody>
+              <TableRowsSkeleton rows={5} columns={3} />
+            </tbody>
+          </table>
+        </CardContent>
+      </Card>
+    </SkeletonGroup>
   );
 }
 
@@ -74,9 +117,7 @@ export default function DashboardPage() {
   const pendingApprovals = inbox?.items?.length ?? 0;
 
   if (isLoading) {
-    return (
-      <div className="py-16 text-center text-sm text-muted-foreground">{t("common.loading")}</div>
-    );
+    return <DashboardSkeleton label={t("common.loading")} />;
   }
   if (error) {
     return <div className="py-16 text-center text-sm text-destructive">{t("common.error")}</div>;
@@ -154,7 +195,11 @@ export default function DashboardPage() {
             <CardTitle className="text-base">{t("nav.approvals")}</CardTitle>
           </CardHeader>
           <CardContent>
-            {approvalsLoading ? <p className="text-sm">{t("common.loading")}</p> : null}
+            {approvalsLoading ? (
+              <SkeletonGroup label={t("common.loading")}>
+                <ListSkeleton rows={3} />
+              </SkeletonGroup>
+            ) : null}
             {inbox?.items?.length ? (
               <ul className="space-y-2">
                 {inbox.items.slice(0, 10).map((approval: any) => (

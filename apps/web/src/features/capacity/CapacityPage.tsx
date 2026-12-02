@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ListSkeleton, SkeletonGroup } from "@/components/skeletons";
 import { problemMessage } from "@/lib/api";
 import {
   createAllocation,
@@ -51,25 +53,45 @@ export function CapacityPage() {
   const [newScenarioName, setNewScenarioName] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const { data: heatmap = [], refetch: heatmapRefetch } = useQuery({
+  const {
+    data: heatmap = [],
+    isLoading: heatmapLoading,
+    refetch: heatmapRefetch,
+  } = useQuery({
     queryKey: ["capacity", "heatmap"],
     queryFn: getCapacityHeatmap,
   });
-  const { data: conflicts = [], refetch: conflictsRefetch } = useQuery({
+  const {
+    data: conflicts = [],
+    isLoading: conflictsLoading,
+    refetch: conflictsRefetch,
+  } = useQuery({
     queryKey: ["capacity", "conflicts"],
     queryFn: getCapacityConflicts,
   });
-  const { data: options = [], refetch: optionsRefetch } = useQuery({
+  const {
+    data: options = [],
+    isLoading: optionsLoading,
+    refetch: optionsRefetch,
+  } = useQuery({
     queryKey: ["capacity", "optimise"],
     queryFn: requestOptimiserOptions,
     enabled: canAllocate,
   });
-  const { data: scenarios = [], refetch: scenariosRefetch } = useQuery({
+  const {
+    data: scenarios = [],
+    isLoading: scenariosLoading,
+    refetch: scenariosRefetch,
+  } = useQuery({
     queryKey: ["capacity", "scenarios"],
     queryFn: listScenarios,
   });
   const { data: users = [] } = useQuery({ queryKey: ["users"], queryFn: listUsers });
-  const { data: allocationRows = [], refetch: allocationsRefetch } = useQuery({
+  const {
+    data: allocationRows = [],
+    isLoading: allocationsLoading,
+    refetch: allocationsRefetch,
+  } = useQuery({
     queryKey: ["capacity", "allocations"],
     queryFn: getAllocations,
     enabled: canAllocate,
@@ -169,7 +191,21 @@ export function CapacityPage() {
         <CardHeader>
           <CardTitle className="text-base">{t("capacity.heatmap")}</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4" aria-busy={heatmapLoading}>
+          {heatmapLoading ? (
+            <SkeletonGroup label={t("common.loading")} className="space-y-4">
+              {Array.from({ length: 3 }).map((_, row) => (
+                <div key={row} className="space-y-2">
+                  <Skeleton className="h-3.5 w-48" />
+                  <div className="flex flex-wrap gap-1">
+                    {Array.from({ length: 8 }).map((_, week) => (
+                      <Skeleton key={week} className="h-5 w-12" />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </SkeletonGroup>
+          ) : null}
           {heatmap.map((resource) => (
             <div key={resource.resource_id} className="space-y-1">
               <div className="text-sm font-medium">{resource.resource_name}</div>
@@ -199,7 +235,7 @@ export function CapacityPage() {
               </div>
             </div>
           ))}
-          {heatmap.length === 0 ? (
+          {heatmap.length === 0 && !heatmapLoading ? (
             <p className="text-sm text-muted-foreground">{t("capacity.noCapacity")}</p>
           ) : null}
         </CardContent>
@@ -270,6 +306,17 @@ export function CapacityPage() {
                 {t("capacity.allocationCreate")}
               </Button>
             </div>
+            {allocationsLoading ? (
+              <SkeletonGroup label={t("common.loading")} className="space-y-2">
+                {Array.from({ length: 3 }).map((_, index) => (
+                  <div key={index} className="flex flex-wrap items-center gap-2">
+                    <Skeleton className="h-4 w-32" />
+                    <Skeleton className="h-3 w-28" />
+                    <Skeleton className="h-3 w-16" />
+                  </div>
+                ))}
+              </SkeletonGroup>
+            ) : null}
             {allocationRows.map((allocation) => (
               <div
                 key={allocation.id}
@@ -324,7 +371,7 @@ export function CapacityPage() {
                 ) : null}
               </div>
             ))}
-            {allocationRows.length === 0 ? (
+            {allocationRows.length === 0 && !allocationsLoading ? (
               <p className="text-sm text-muted-foreground">{t("capacity.noAllocations")}</p>
             ) : null}
           </CardContent>
@@ -335,7 +382,12 @@ export function CapacityPage() {
         <CardHeader>
           <CardTitle className="text-base">{t("capacity.conflicts")}</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3" aria-busy={conflictsLoading}>
+          {conflictsLoading ? (
+            <SkeletonGroup label={t("common.loading")}>
+              <ListSkeleton rows={3} />
+            </SkeletonGroup>
+          ) : null}
           {conflicts.map((conflict) => (
             <div
               key={`${conflict.resource_id}-${conflict.week_start}`}
@@ -363,7 +415,7 @@ export function CapacityPage() {
               )}
             </div>
           ))}
-          {conflicts.length === 0 ? (
+          {conflicts.length === 0 && !conflictsLoading ? (
             <p className="text-sm text-muted-foreground">{t("capacity.noConflicts")}</p>
           ) : null}
         </CardContent>
@@ -373,7 +425,12 @@ export function CapacityPage() {
         <CardHeader>
           <CardTitle className="text-base">{t("capacity.options")}</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
+        <CardContent className="space-y-2" aria-busy={optionsLoading}>
+          {optionsLoading ? (
+            <SkeletonGroup label={t("common.loading")}>
+              <ListSkeleton rows={2} />
+            </SkeletonGroup>
+          ) : null}
           {options.map((option) => (
             <div key={`${option.strategy}-${option.option_index}`} className="rounded border p-3">
               <div className="text-sm font-medium">
@@ -396,7 +453,7 @@ export function CapacityPage() {
               </div>
             </div>
           ))}
-          {options.length === 0 ? (
+          {options.length === 0 && !optionsLoading ? (
             <p className="text-sm text-muted-foreground">{t("capacity.noOptions")}</p>
           ) : null}
         </CardContent>
@@ -406,7 +463,7 @@ export function CapacityPage() {
         <CardHeader>
           <CardTitle className="text-base">{t("capacity.whatIf")}</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3" aria-busy={scenariosLoading}>
           {canAllocate ? (
             <div className="flex gap-2">
               <input
@@ -432,6 +489,11 @@ export function CapacityPage() {
                 {t("capacity.createScenario")}
               </Button>
             </div>
+          ) : null}
+          {scenariosLoading ? (
+            <SkeletonGroup label={t("common.loading")}>
+              <ListSkeleton rows={2} />
+            </SkeletonGroup>
           ) : null}
           {scenarios.map((scenario) => (
             <div
@@ -463,7 +525,7 @@ export function CapacityPage() {
               ) : null}
             </div>
           ))}
-          {scenarios.length === 0 ? (
+          {scenarios.length === 0 && !scenariosLoading ? (
             <p className="text-sm text-muted-foreground">{t("capacity.noScenarios")}</p>
           ) : null}
           {error ? (

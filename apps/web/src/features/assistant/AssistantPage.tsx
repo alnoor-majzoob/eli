@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { problemMessage } from "@/lib/api";
 import { askEil, type AskEilResponse } from "@/lib/api/assistant";
 import { useWorkItemLookup } from "@/lib/lookups";
@@ -91,6 +92,17 @@ export function AssistantPage() {
               </div>
             </div>
           ))}
+          {busy ? (
+            <div className="flex justify-start" role="status" aria-busy="true" aria-live="polite">
+              <div className="max-w-[85%] rounded-lg bg-muted px-4 py-3">
+                <span className="sr-only">{t("common.loading")}</span>
+                <div className="space-y-2">
+                  <Skeleton className="h-3 w-40" />
+                  <Skeleton className="h-3 w-24" />
+                </div>
+              </div>
+            </div>
+          ) : null}
           {error ? (
             <p role="alert" className="text-sm text-destructive">
               {error}

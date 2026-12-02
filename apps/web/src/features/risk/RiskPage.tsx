@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ListSkeleton, SkeletonGroup, TableRowsSkeleton } from "@/components/skeletons";
 import {
   acknowledgeEscalation,
   getRiskRadar,
@@ -34,6 +35,7 @@ export function RiskPage() {
   const canAcknowledge = can(PERMISSIONS.WORK_EDIT);
   const {
     data: radar = [],
+    isLoading: radarLoading,
     error: radarError,
     refetch: radarRefetch,
   } = useQuery({
@@ -42,6 +44,7 @@ export function RiskPage() {
   });
   const {
     data: escalations = [],
+    isLoading: escalationsLoading,
     refetch,
     error: escalationsError,
   } = useQuery({
@@ -83,6 +86,7 @@ export function RiskPage() {
             className="w-full text-sm"
             data-testid="risk-radar-table"
             aria-label={t("risk.radar")}
+            aria-busy={radarLoading}
           >
             <caption className="sr-only">{t("risk.radar")}</caption>
             <thead>
@@ -105,6 +109,7 @@ export function RiskPage() {
               </tr>
             </thead>
             <tbody>
+              {radarLoading ? <TableRowsSkeleton rows={5} columns={5} /> : null}
               {sortedRadar.map((row: RadarRow) => (
                 <tr
                   key={row.item_id}
@@ -128,7 +133,7 @@ export function RiskPage() {
               ))}
             </tbody>
           </table>
-          {sortedRadar.length === 0 ? (
+          {sortedRadar.length === 0 && !radarLoading ? (
             <p
               className="py-6 text-center text-sm text-muted-foreground"
               data-testid="risk-no-rows"
@@ -145,6 +150,11 @@ export function RiskPage() {
         </CardHeader>
         <CardContent className="space-y-3">
           <QueryError error={escalationsError} onRetry={() => void refetch()} />
+          {escalationsLoading ? (
+            <SkeletonGroup label={t("common.loading")}>
+              <ListSkeleton rows={3} />
+            </SkeletonGroup>
+          ) : null}
           {escalations.map((escalation: EscalationRow) => (
             <div
               key={escalation.id}
@@ -177,7 +187,7 @@ export function RiskPage() {
               </div>
             </div>
           ))}
-          {escalations.length === 0 ? (
+          {escalations.length === 0 && !escalationsLoading ? (
             <p className="py-6 text-center text-sm text-muted-foreground">
               {t("risk.noEscalations")}
             </p>

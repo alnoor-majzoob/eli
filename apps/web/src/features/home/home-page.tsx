@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { SimBadge, SyntheticBadge } from "@/components/badges";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/lib/auth";
 import { enumLabel } from "@/lib/labels";
 import { useHealth, usePlatformConfig, useReadiness } from "@/lib/platform";
@@ -46,8 +47,8 @@ function StatCard({
 }: {
   icon: typeof Activity;
   label: string;
-  value: string;
-  detail: string;
+  value: ReactNode;
+  detail: ReactNode;
   badge?: ReactNode;
 }) {
   return (
@@ -69,14 +70,27 @@ function StatCard({
   );
 }
 
-function StatusRow({ label, value, ok }: { label: string; value: string; ok: boolean }) {
+function StatusRow({
+  label,
+  value,
+  ok,
+  loading,
+}: {
+  label: string;
+  value: ReactNode;
+  ok: boolean;
+  loading?: boolean;
+}) {
   return (
     <div className="flex items-center justify-between gap-3 border-b py-2.5 last:border-0">
       <span className="text-sm text-muted-foreground">{label}</span>
       <span className="flex items-center gap-2 text-sm font-medium">
         <span
           aria-hidden="true"
-          className={cn("size-2 rounded-full", ok ? "bg-success" : "bg-warning")}
+          className={cn(
+            "size-2 rounded-full",
+            loading ? "bg-muted-foreground/30" : ok ? "bg-success" : "bg-warning",
+          )}
         />
         {value}
       </span>
@@ -98,6 +112,7 @@ export function HomePage() {
   }, []);
 
   const platform = config.data;
+  const platformLoading = config.isLoading;
   const timeZone = platform?.tenant_timezone ?? "UTC";
   const asOf = new Intl.DateTimeFormat(i18n.resolvedLanguage === "ar" ? "ar" : "en-GB", {
     dateStyle: "medium",
@@ -138,13 +153,17 @@ export function HomePage() {
           icon={Bot}
           label={t("home.aiModeTitle")}
           value={
-            !platform
-              ? t("status.checking")
-              : platform.ai_enabled
-                ? enumLabel(t, "llmMode", platform.llm_mode)
-                : t("status.unavailable")
+            platformLoading ? (
+              <Skeleton className="h-6 w-28" />
+            ) : !platform ? (
+              t("status.checking")
+            ) : platform.ai_enabled ? (
+              enumLabel(t, "llmMode", platform.llm_mode)
+            ) : (
+              t("status.unavailable")
+            )
           }
-          detail={aiState}
+          detail={platformLoading ? <Skeleton className="h-3 w-40" /> : aiState}
           badge={
             platform && (!platform.ai_enabled || platform.llm_mode === "replay") ? (
               <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">
@@ -156,21 +175,49 @@ export function HomePage() {
         <StatCard
           icon={Database}
           label={t("home.dataModeTitle")}
-          value={platform ? enumLabel(t, "database", platform.database) : t("status.checking")}
+          value={
+            platformLoading ? (
+              <Skeleton className="h-6 w-24" />
+            ) : platform ? (
+              enumLabel(t, "database", platform.database)
+            ) : (
+              t("status.checking")
+            )
+          }
           detail={
-            platform
-              ? t("home.objectStoreDetail", {
-                  mode: enumLabel(t, "objectStore", platform.object_store),
-                })
-              : ""
+            platformLoading ? (
+              <Skeleton className="h-3 w-40" />
+            ) : platform ? (
+              t("home.objectStoreDetail", {
+                mode: enumLabel(t, "objectStore", platform.object_store),
+              })
+            ) : (
+              ""
+            )
           }
           badge={<Badge variant="success">{t("badges.local")}</Badge>}
         />
         <StatCard
           icon={KeyRound}
           label={t("home.authModeTitle")}
-          value={platform ? enumLabel(t, "authMode", platform.auth_mode) : t("status.checking")}
-          detail={platform?.auth_mode === "oidc" ? t("home.authOidc") : t("home.authDev")}
+          value={
+            platformLoading ? (
+              <Skeleton className="h-6 w-20" />
+            ) : platform ? (
+              enumLabel(t, "authMode", platform.auth_mode)
+            ) : (
+              t("status.checking")
+            )
+          }
+          detail={
+            platformLoading ? (
+              <Skeleton className="h-3 w-36" />
+            ) : platform?.auth_mode === "oidc" ? (
+              t("home.authOidc")
+            ) : (
+              t("home.authDev")
+            )
+          }
           badge={<ShieldCheck className="size-4 text-success" />}
         />
         <StatCard
@@ -216,7 +263,13 @@ export function HomePage() {
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-2">
-                {platform?.simulated_systems.length ? (
+                {platformLoading ? (
+                  <>
+                    {Array.from({ length: 3 }).map((_, index) => (
+                      <Skeleton key={index} className="h-10 w-40" />
+                    ))}
+                  </>
+                ) : platform?.simulated_systems.length ? (
                   platform.simulated_systems.map((system) => (
                     <div
                       key={system}
@@ -244,33 +297,44 @@ export function HomePage() {
               <StatusRow
                 label={t("home.apiStatus")}
                 value={
-                  health.isLoading
-                    ? t("status.checking")
-                    : apiHealthy
-                      ? t("status.healthy")
-                      : t("status.unavailable")
+                  health.isLoading ? (
+                    <Skeleton className="h-4 w-20" />
+                  ) : apiHealthy ? (
+                    t("status.healthy")
+                  ) : (
+                    t("status.unavailable")
+                  )
                 }
                 ok={apiHealthy}
+                loading={health.isLoading}
               />
               <StatusRow
                 label={t("home.databaseStatus")}
                 value={
-                  readiness.isLoading
-                    ? t("status.checking")
-                    : databaseUp
-                      ? t("status.up")
-                      : t("status.down")
+                  readiness.isLoading ? (
+                    <Skeleton className="h-4 w-16" />
+                  ) : databaseUp ? (
+                    t("status.up")
+                  ) : (
+                    t("status.down")
+                  )
                 }
                 ok={databaseUp}
+                loading={readiness.isLoading}
               />
               <StatusRow
                 label={t("home.objectStoreStatus")}
                 value={
-                  platform
-                    ? enumLabel(t, "objectStore", platform.object_store)
-                    : t("status.checking")
+                  platformLoading ? (
+                    <Skeleton className="h-4 w-24" />
+                  ) : platform ? (
+                    enumLabel(t, "objectStore", platform.object_store)
+                  ) : (
+                    t("status.checking")
+                  )
                 }
                 ok={Boolean(platform)}
+                loading={platformLoading}
               />
               <StatusRow label={t("home.timezone")} value={timeZone} ok />
             </CardContent>

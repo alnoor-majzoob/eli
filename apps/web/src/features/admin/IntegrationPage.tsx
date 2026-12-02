@@ -6,6 +6,8 @@ import { useTranslation } from "react-i18next";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ListSkeleton, SkeletonGroup, TableRowsSkeleton } from "@/components/skeletons";
 import { problemMessage } from "@/lib/api";
 import { QueryError } from "@/components/query-error";
 import { enumLabel, formatDateTime, formatNumber } from "@/lib/labels";
@@ -43,6 +45,7 @@ export default function IntegrationPage() {
 
   const {
     data: connectors = [],
+    isLoading: connectorsLoading,
     error: connectorsError,
     refetch: connectorsRefetch,
   } = useQuery({
@@ -51,6 +54,7 @@ export default function IntegrationPage() {
   });
   const {
     data: sources = [],
+    isLoading: sourcesLoading,
     refetch: refetchSources,
     error: sourcesError,
   } = useQuery({
@@ -103,7 +107,7 @@ export default function IntegrationPage() {
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm" aria-busy={connectorsLoading}>
               <thead>
                 <tr className="border-b text-left text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
                   <th className="py-2 pr-4">{t("integration.type")}</th>
@@ -113,6 +117,7 @@ export default function IntegrationPage() {
                 </tr>
               </thead>
               <tbody>
+                {connectorsLoading ? <TableRowsSkeleton rows={3} columns={4} /> : null}
                 {connectors.map((connector) => (
                   <tr key={connector.system} className="border-b last:border-0">
                     <td className="py-2 pr-4 font-medium">
@@ -151,7 +156,11 @@ export default function IntegrationPage() {
           <CardTitle className="text-base">{t("integration.sources")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {sources.length === 0 ? (
+          {sourcesLoading ? (
+            <SkeletonGroup label={t("common.loading")}>
+              <ListSkeleton rows={2} />
+            </SkeletonGroup>
+          ) : sources.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t("integration.noSources")}</p>
           ) : (
             sources.map((source) => (
@@ -327,10 +336,14 @@ function SourceRow({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <Badge variant={BADGE[status.data?.health ?? "ok"] ?? "muted"}>
-            {t("integration.health")}:{" "}
-            {status.data?.health ? enumLabel(t, "health", status.data.health) : t("common.loading")}
-          </Badge>
+          {status.isLoading ? (
+            <Skeleton className="h-5 w-28 rounded-full" />
+          ) : (
+            <Badge variant={BADGE[status.data?.health ?? "ok"] ?? "muted"}>
+              {t("integration.health")}:{" "}
+              {status.data?.health ? enumLabel(t, "health", status.data.health) : "—"}
+            </Badge>
+          )}
           {status.data?.lag_seconds != null ? (
             <Badge variant="muted">
               {t("integration.lag")}:{" "}
@@ -396,6 +409,11 @@ function SourceRow({
         </div>
       </div>
 
+      {conflicts.isLoading ? (
+        <SkeletonGroup label={t("common.loading")}>
+          <ListSkeleton rows={1} />
+        </SkeletonGroup>
+      ) : null}
       {conflicts.data?.length ? (
         <div className="space-y-1 rounded-md bg-muted/30 p-2">
           <p className="text-[10px] font-semibold uppercase text-muted-foreground">
@@ -423,6 +441,11 @@ function SourceRow({
         </div>
       ) : null}
 
+      {writebacks.isLoading ? (
+        <SkeletonGroup label={t("common.loading")}>
+          <ListSkeleton rows={1} />
+        </SkeletonGroup>
+      ) : null}
       {writebacks.data?.length ? (
         <div className="space-y-1 rounded-md bg-muted/30 p-2">
           <p className="text-[10px] font-semibold uppercase text-muted-foreground">

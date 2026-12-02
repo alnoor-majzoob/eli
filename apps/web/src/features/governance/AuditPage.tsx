@@ -7,6 +7,8 @@ import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TableRowsSkeleton } from "@/components/skeletons";
 import { listAudit, verifyAudit } from "@/lib/api/audit";
 import { problemMessage } from "@/lib/api";
 import { enumLabel, formatDateTime, shortId } from "@/lib/labels";
@@ -22,6 +24,7 @@ export function AuditPage() {
   const [verification, setVerification] = useState<any | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const initialLoading = busy && audit.length === 0;
 
   const load = async () => {
     setBusy(true);
@@ -76,7 +79,14 @@ export function AuditPage() {
         </Button>
       </div>
 
-      {verification ? (
+      {initialLoading ? (
+        <Card>
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
+            <Skeleton className="h-4 w-56" />
+            <Skeleton className="h-9 w-24" />
+          </CardContent>
+        </Card>
+      ) : verification ? (
         <Card>
           <CardContent className="flex items-center justify-between gap-3">
             <span className="text-sm">
@@ -97,7 +107,7 @@ export function AuditPage() {
           <CardTitle className="text-base">{t("common.recent")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-xs">
+          <table className="w-full text-xs" aria-busy={busy}>
             <thead>
               <tr className="text-[10px] uppercase tracking-wide text-muted-foreground">
                 <th className="text-left">#</th>
@@ -108,6 +118,7 @@ export function AuditPage() {
               </tr>
             </thead>
             <tbody>
+              {initialLoading ? <TableRowsSkeleton rows={6} columns={5} /> : null}
               {audit.map((entry) => (
                 <tr key={entry.seq} className="border-b border-border">
                   <td className="py-2 pl-2">{entry.seq}</td>

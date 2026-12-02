@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardSkeleton, ListSkeleton, SkeletonGroup } from "@/components/skeletons";
 import { problemMessage } from "@/lib/api";
 import {
   acceptAiSuggestion,
@@ -58,6 +59,7 @@ export function AiInboxPage() {
 
   const {
     data: suggestions = [],
+    isLoading: suggestionsLoading,
     refetch,
     error: suggestionsError,
   } = useQuery({
@@ -236,7 +238,12 @@ export function AiInboxPage() {
                 {t("aiInbox.bulkReject")} ({checked.size})
               </Button>
             ) : null}
-            {visible.length === 0 ? (
+            {suggestionsLoading ? (
+              <SkeletonGroup label={t("common.loading")}>
+                <ListSkeleton rows={4} />
+              </SkeletonGroup>
+            ) : null}
+            {visible.length === 0 && !suggestionsLoading ? (
               <p className="py-4 text-sm text-muted-foreground">{t("aiInbox.noSuggestions")}</p>
             ) : null}
             <div className="space-y-2">
@@ -273,7 +280,11 @@ export function AiInboxPage() {
           </CardContent>
         </Card>
 
-        {selectedId && detailQuery.data ? (
+        {selectedId && detailQuery.isLoading ? (
+          <SkeletonGroup label={t("common.loading")}>
+            <CardSkeleton rows={4} />
+          </SkeletonGroup>
+        ) : selectedId && detailQuery.data ? (
           <SuggestionDetail
             canReview={canReview}
             detail={detailQuery.data}

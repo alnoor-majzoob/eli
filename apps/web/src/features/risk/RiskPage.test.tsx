@@ -96,6 +96,6 @@ describe("risk page", () => {
   it("shows the empty state without escalations", async () => {
     listEscalations.mockResolvedValue([]);
     renderPage();
-    expect(await screen.findByTestId("risk-no-rows")).toBeInTheDocument();
+    expect(await screen.findByText("No open escalations.")).toBeInTheDocument();
   });
 });

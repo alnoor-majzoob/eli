@@ -9,6 +9,8 @@ import { Can } from "@/components/permission";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SkeletonGroup } from "@/components/skeletons";
 import { problemMessage } from "@/lib/api";
 import { QueryError } from "@/components/query-error";
 import { createItem, listItemsPage, submitItem, updateItemStatus } from "@/lib/api/items";
@@ -140,6 +142,19 @@ export function ItemsPage({ type, titleKey, createTitleKey }: ItemsPageProps) {
 
       <div className="space-y-3">
         <QueryError error={listError} onRetry={() => void refetch()} />
+        {isLoading ? (
+          <SkeletonGroup label={t("common.loading")} className="space-y-3">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Card key={index} className="overflow-hidden">
+                <div className="h-1 w-full bg-muted" />
+                <CardContent className="space-y-2 pt-4">
+                  <Skeleton className="h-4 w-2/3" />
+                  <Skeleton className="h-3 w-1/2" />
+                </CardContent>
+              </Card>
+            ))}
+          </SkeletonGroup>
+        ) : null}
         {items.map((item: any) => (
           <WorkItemSummaryCard
             key={item.id}
@@ -161,7 +176,11 @@ export function ItemsPage({ type, titleKey, createTitleKey }: ItemsPageProps) {
         {items.length === 0 && !isLoading ? <EmptyItems /> : null}
       </div>
 
-      <p className="text-xs text-muted-foreground">{t("common.totalItems", { count: total })}</p>
+      {isLoading ? (
+        <Skeleton className="h-3 w-24" />
+      ) : (
+        <p className="text-xs text-muted-foreground">{t("common.totalItems", { count: total })}</p>
+      )}
     </div>
   );
 }

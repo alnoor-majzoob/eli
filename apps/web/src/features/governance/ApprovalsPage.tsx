@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TableRowsSkeleton } from "@/components/skeletons";
 import { decideApproval, listInbox } from "@/lib/api/approvals";
 import { problemMessage } from "@/lib/api";
 import { QueryError } from "@/components/query-error";
@@ -73,7 +74,7 @@ export function ApprovalsPage() {
           <CardTitle className="text-base">{t("common.recent")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <table className="w-full text-sm">
+          <table className="w-full text-sm" aria-busy={isLoading}>
             <thead>
               <tr className="text-[10px] uppercase tracking-wide text-muted-foreground">
                 <th className="text-left">{t("common.title")}</th>
@@ -83,6 +84,7 @@ export function ApprovalsPage() {
               </tr>
             </thead>
             <tbody>
+              {isLoading ? <TableRowsSkeleton rows={5} columns={4} /> : null}
               {approvals.map((approval) => (
                 <tr key={approval.id} className="border-b border-border">
                   <td className="py-2 text-sm font-medium">
