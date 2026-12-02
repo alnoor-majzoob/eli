@@ -52,6 +52,8 @@ x-api-env: &api-env
   CONNECTOR_MODE_ERP: ${CONNECTOR_MODE_ERP:-sim}
   CONNECTOR_MODE_HR: ${CONNECTOR_MODE_HR:-sim}
   M365_SIM_URL: ${M365_SIM_URL:-http://m365-sim:9105}
+  P6_SIM_URL: ${P6_SIM_URL:-http://p6-sim:9101}
+  EAM_SIM_URL: ${EAM_SIM_URL:-http://eam-sim:9102}
   ERP_SIM_URL: ${ERP_SIM_URL:-http://erp-sim:9103}
   HR_SIM_URL: ${HR_SIM_URL:-http://hr-sim:9104}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
@@ -109,6 +111,10 @@ services:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      p6-sim:
+        condition: service_healthy
+      eam-sim:
         condition: service_healthy
       erp-sim:
         condition: service_healthy
@@ -276,6 +282,42 @@ services:
     profiles: ["extras"]
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8025/ || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *default-logging
+
+  p6-sim:
+    build:
+      context: ../..
+      dockerfile: apps/mocks/p6_sim/Dockerfile
+    ports:
+      - "127.0.0.1:${P6_SIM_PORT:-19101}:9101"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'python -c "import urllib.request; urllib.request.urlopen(''http://127.0.0.1:9101/health'', timeout=3)"',
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging: *default-logging
+
+  eam-sim:
+    build:
+      context: ../..
+      dockerfile: apps/mocks/eam_sim/Dockerfile
+    ports:
+      - "127.0.0.1:${EAM_SIM_PORT:-19102}:9102"
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'python -c "import urllib.request; urllib.request.urlopen(''http://127.0.0.1:9102/health'', timeout=3)"',
+        ]
       interval: 10s
       timeout: 5s
       retries: 10

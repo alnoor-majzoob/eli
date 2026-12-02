@@ -100,6 +100,8 @@ Optional values:
 - `EIL_WEB_PORT` / `EIL_API_PORT` — change if 18080/18000 are taken.
 - `AI_ENABLED=true` and `GROQ_API_KEY` — live AI; otherwise replay/off.
 - `M365_SIM_URL` / `M365_SIM_PORT` — M365 simulator URL (default `http://m365-sim:9105`) and loopback host port.
+- `P6_SIM_URL` / `P6_SIM_PORT` — P6 simulator URL (default `http://p6-sim:9101`) and loopback host port.
+- `EAM_SIM_URL` / `EAM_SIM_PORT` — EAM simulator URL (default `http://eam-sim:9102`) and loopback host port.
 - `MINIO_ROOT_PASSWORD` — only needed with the `extras` profile.
 
 Validate the rendered configuration:
