@@ -9,6 +9,8 @@ export const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "http://localhos
 
 export const api = createClient<paths>({ baseUrl: apiBaseUrl });
 
+const REQUEST_TIMEOUT_MS = 30_000;
+
 let accessToken: string | null = null;
 
 export function setApiToken(token: string | null): void {
@@ -21,9 +23,26 @@ api.use({
       request.headers.set("Authorization", `Bearer ${accessToken}`);
     }
     request.headers.set("Accept", "application/json");
-    return request;
+    return withTimeout(request);
   },
 });
+
+/** Abort a read that never settles so the UI can surface an error instead of hanging. */
+function withTimeout(request: Request): Request {
+  if (
+    request.method !== "GET" ||
+    typeof AbortSignal === "undefined" ||
+    typeof AbortSignal.timeout !== "function"
+  ) {
+    return request;
+  }
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const signal =
+    typeof AbortSignal.any === "function" && request.signal
+      ? AbortSignal.any([request.signal, timeout])
+      : timeout;
+  return new Request(request, { signal });
+}
 
 export function problemMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError) return error.message || fallback;
