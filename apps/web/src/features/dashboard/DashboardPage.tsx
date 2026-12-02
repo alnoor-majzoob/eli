@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDashboard } from "@/lib/api/dashboard";
 import { listInbox } from "@/lib/api/approvals";
+import { enumLabel, formatDate, formatDateTime, roleLabel } from "@/lib/labels";
+import { useWorkItemLookup } from "@/lib/lookups";
 import { cn } from "@/lib/utils";
 
 function StatCard({
@@ -40,6 +42,7 @@ export default function DashboardPage() {
     queryKey: ["approvals", "inbox"],
     queryFn: () => listInbox(),
   });
+  const { titleFor } = useWorkItemLookup();
 
   const byType: Record<string, number> = data?.by_type ?? {};
   const rag: Record<string, number> = data?.rag ?? {};
@@ -60,7 +63,7 @@ export default function DashboardPage() {
         <h2 className="text-2xl font-semibold tracking-tight" data-testid="overview-title">
           {t("home.title")}
         </h2>
-        <Badge variant="muted">{t("common.asOf", { time: data?.as_of ?? "" })}</Badge>
+        <Badge variant="muted">{t("common.asOf", { time: formatDateTime(data?.as_of) })}</Badge>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -69,7 +72,7 @@ export default function DashboardPage() {
         <StatCard label={t("home.pendingApprovals")} value={pendingApprovals} />
         <StatCard
           label={t("home.rag")}
-          value={`G${rag.green ?? 0} A${rag.amber ?? 0} R${rag.red ?? 0}`}
+          value={`${enumLabel(t, "rag", "green")} ${rag.green ?? 0} · ${enumLabel(t, "rag", "amber")} ${rag.amber ?? 0} · ${enumLabel(t, "rag", "red")} ${rag.red ?? 0}`}
         />
         <StatCard label={t("nav.objectives")} value={byType.objective ?? 0} />
         <StatCard label={t("nav.demand")} value={byType.demand ?? 0} />
@@ -86,7 +89,7 @@ export default function DashboardPage() {
                 {data.pending_demands.slice(0, 10).map((item: any) => (
                   <li key={item.id} className="flex items-center justify-between text-sm">
                     <span>{item.title}</span>
-                    <Badge variant="warning">{item.status}</Badge>
+                    <Badge variant="warning">{enumLabel(t, "workStatus", item.status)}</Badge>
                   </li>
                 ))}
               </ul>
@@ -105,7 +108,7 @@ export default function DashboardPage() {
               <ul className="space-y-2">
                 {data.upcoming_milestones.slice(0, 10).map((item: any) => (
                   <li key={item.id} className="text-sm">
-                    {item.title} · {item.planned_end}
+                    {item.title} · {formatDate(item.planned_end)}
                   </li>
                 ))}
               </ul>
@@ -125,7 +128,7 @@ export default function DashboardPage() {
               <ul className="space-y-2">
                 {inbox.items.slice(0, 10).map((approval: any) => (
                   <li key={approval.id} className="text-sm">
-                    {approval.work_item_id} · {approval.approver_role}
+                    {titleFor(approval.work_item_id)} · {roleLabel(t, approval.approver_role)}
                   </li>
                 ))}
               </ul>
@@ -153,14 +156,14 @@ export default function DashboardPage() {
               <tbody>
                 {data.recent_items.slice(0, 20).map((item: any) => (
                   <tr key={item.id} className="border-b border-border">
-                    <td className="py-2">{item.type}</td>
+                    <td className="py-2">{enumLabel(t, "workType", item.type)}</td>
                     <td className="py-2">
                       <Link to={`/items/${item.id}`} className="text-primary hover:underline">
                         {item.title}
                       </Link>
                     </td>
                     <td className="py-2 text-right">
-                      <Badge variant="muted">{item.status}</Badge>
+                      <Badge variant="muted">{enumLabel(t, "workStatus", item.status)}</Badge>
                     </td>
                   </tr>
                 ))}

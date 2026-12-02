@@ -114,7 +114,7 @@ describe("prioritization board", () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toHaveTextContent("Flare gas recovery upgrade");
     expect(rows[0]).toHaveTextContent("Tier 1");
-    expect(rows[0]).toHaveTextContent("strategic_alignment: 5");
+    expect(rows[0]).toHaveTextContent("Strategic alignment: 5");
     expect(screen.getByText("87.50")).toBeInTheDocument();
     expect(screen.queryByTestId("prioritization-empty")).toBeNull();
   });

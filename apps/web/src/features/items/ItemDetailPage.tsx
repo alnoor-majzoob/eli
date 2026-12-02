@@ -19,6 +19,8 @@ import {
   deleteLink,
 } from "@/lib/api/items";
 import { listAudit } from "@/lib/api/audit";
+import { enumLabel, formatDateTime } from "@/lib/labels";
+import { useWorkItemLookup } from "@/lib/lookups";
 import { PERMISSIONS, usePermissions } from "@/lib/permissions";
 
 export function ItemDetailPage() {
@@ -26,6 +28,7 @@ export function ItemDetailPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { can } = usePermissions();
+  const { titleFor } = useWorkItemLookup();
   const canEdit = can(PERMISSIONS.WORK_EDIT);
   const canViewAudit = can(PERMISSIONS.AUDIT_VIEW);
   const [error, setError] = useState<string | null>(null);
@@ -117,12 +120,14 @@ export function ItemDetailPage() {
         <div>
           <h2 className="text-2xl font-semibold tracking-tight">{displayTitle}</h2>
           <div className="flex items-center gap-2">
-            <Badge variant="muted">{item.type}</Badge>
-            <Badge variant={statusVariant(item.status)}>{item.status}</Badge>
+            <Badge variant="muted">{enumLabel(t, "workType", item.type)}</Badge>
+            <Badge variant={statusVariant(item.status)}>
+              {enumLabel(t, "workStatus", item.status)}
+            </Badge>
           </div>
         </div>
         <Button variant="outline" onClick={() => void navigate(-1)}>
-          {t("common.actions")}
+          {t("common.back")}
         </Button>
       </div>
 
@@ -196,9 +201,14 @@ export function ItemDetailPage() {
                       className="flex items-center justify-between rounded-md border p-2"
                     >
                       <span className="text-xs uppercase tracking-wide text-muted-foreground">
-                        {link.link_type}
+                        {enumLabel(t, "linkType", link.link_type)}
                       </span>
-                      <span className="text-sm">{link.dst_id}</span>
+                      <Link
+                        to={`/items/${link.dst_id}`}
+                        className="text-sm text-primary hover:underline"
+                      >
+                        {titleFor(link.dst_id)}
+                      </Link>
                       {canEdit ? (
                         <Button
                           variant="ghost"
@@ -241,7 +251,7 @@ export function ItemDetailPage() {
                           })
                         }
                       >
-                        {next}
+                        {enumLabel(t, "workStatus", next)}
                       </Button>
                     ))}
                   </div>
@@ -279,7 +289,12 @@ export function ItemDetailPage() {
                   <ul className="space-y-2 text-sm">
                     {audit.map((entry) => (
                       <li key={entry.seq} className="rounded-md border p-2 text-xs">
-                        <span className="font-semibold">{entry.action}</span>
+                        <span className="font-semibold">
+                          {enumLabel(t, "auditAction", entry.action)}
+                        </span>
+                        <span className="ml-2 text-muted-foreground">
+                          {formatDateTime(entry.ts)}
+                        </span>
                         {entry.reason ? <span className="ml-2">{entry.reason}</span> : null}
                       </li>
                     ))}

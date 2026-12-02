@@ -149,9 +149,9 @@ describe("capacity page", () => {
     renderPage();
 
     expect(await screen.findAllByTestId("capacity-heatmap-week")).toHaveLength(1);
-    expect(screen.getByText("Rotating Equipment Engineer")).toBeInTheDocument();
+    expect(screen.getAllByText("Rotating Equipment Engineer").length).toBeGreaterThan(0);
     expect(await screen.findByText(/Reliability commitment/)).toBeInTheDocument();
-    expect(await screen.findByText(/reassign — option 1/)).toBeInTheDocument();
+    expect(await screen.findByText(/Reassign — option 1/)).toBeInTheDocument();
     expect(screen.getByText(/reassign 25\.00h/)).toBeInTheDocument();
   });
 

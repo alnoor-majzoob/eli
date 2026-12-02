@@ -20,6 +20,7 @@ import {
 } from "@/lib/api/capacity";
 import { listUsers } from "@/lib/api/users";
 import { useAuth } from "@/lib/auth";
+import { enumLabel, formatDate, formatNumber, shortId } from "@/lib/labels";
 import { PERMISSIONS, usePermissions } from "@/lib/permissions";
 import { cn } from "@/lib/utils";
 
@@ -35,10 +36,10 @@ const STATUS_VARIANT: Record<string, BadgeProps["variant"]> = {
   green: "success",
 };
 
-const f2 = (value: number | null) => (value === null ? "-" : value.toFixed(2));
+const f2 = (value: number | null) => (value === null ? "—" : formatNumber(value, 2));
 
 function weekLabel(value: string): string {
-  return new Date(value).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return formatDate(value, { month: "short", day: "numeric" });
 }
 
 export function CapacityPage() {
@@ -84,6 +85,11 @@ export function CapacityPage() {
   const [editingAllocHours, setEditingAllocHours] = useState("");
 
   const approverId = users.find((user) => user.subject === principal?.subject)?.id ?? "";
+  const resourceNames = new Map(heatmap.map((row) => [row.resource_id, row.resource_name]));
+  for (const user of users) {
+    if (!resourceNames.has(user.id)) resourceNames.set(user.id, user.name);
+  }
+  const resourceName = (id: string): string => resourceNames.get(id) ?? shortId(id);
 
   const run = async (fn: () => Promise<unknown>) => {
     setError(null);
@@ -270,12 +276,9 @@ export function CapacityPage() {
                 className="flex flex-wrap items-center gap-2 text-sm"
                 data-testid="capacity-allocation-row"
               >
-                <span className="font-medium">
-                  {users.find((user) => user.id === allocation.resource_id)?.name ??
-                    allocation.resource_id.slice(0, 8)}
-                </span>
+                <span className="font-medium">{resourceName(allocation.resource_id)}</span>
                 <span className="text-xs text-muted-foreground">
-                  {allocation.start_date} → {allocation.end_date}
+                  {formatDate(allocation.start_date)} → {formatDate(allocation.end_date)}
                 </span>
                 {editingAllocId === allocation.id ? (
                   <>
@@ -302,7 +305,7 @@ export function CapacityPage() {
                 ) : (
                   <>
                     <span className="text-xs text-muted-foreground">
-                      {allocation.hours_per_week ?? "—"} {t("capacity.hoursPerWeekShort")}
+                      {formatNumber(allocation.hours_per_week)} {t("capacity.hoursPerWeekShort")}
                     </span>
                     <Button
                       size="sm"
@@ -339,19 +342,19 @@ export function CapacityPage() {
               className="rounded border p-3 text-sm"
             >
               <div className="flex items-center gap-2">
-                <span className="font-medium">{conflict.resource_id.slice(0, 8)}</span>
+                <span className="font-medium">{resourceName(conflict.resource_id)}</span>
                 <Badge
                   variant={STATUS_VARIANT[conflict.status] ?? "muted"}
                   data-testid="capacity-conflict-status"
                 >
-                  {conflict.status}
+                  {enumLabel(t, "capacityStatus", conflict.status)}
                 </Badge>
               </div>
               {conflict.affected.length > 0 ? (
                 <ul className="mt-2 space-y-0.5">
                   {conflict.affected.map((item) => (
                     <li key={item.id}>
-                      {item.type}: {item.title}
+                      {enumLabel(t, "workType", item.type)}: {item.title}
                     </li>
                   ))}
                 </ul>
@@ -374,7 +377,10 @@ export function CapacityPage() {
           {options.map((option) => (
             <div key={`${option.strategy}-${option.option_index}`} className="rounded border p-3">
               <div className="text-sm font-medium">
-                {t("capacity.strategy", { strategy: option.strategy, index: option.option_index })}
+                {t("capacity.strategy", {
+                  strategy: enumLabel(t, "strategy", option.strategy),
+                  index: option.option_index,
+                })}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
                 {t("capacity.deltas", {
@@ -386,7 +392,7 @@ export function CapacityPage() {
                 })}
               </div>
               <div className="mt-1 text-xs text-muted-foreground">
-                {option.allocations.map((row) => row.hours).join(", ")}
+                {option.allocations.map((row) => formatNumber(row.hours)).join(", ")}
               </div>
             </div>
           ))}

@@ -15,6 +15,7 @@ import {
   type AiSuggestion,
   type AiSuggestionDetail,
 } from "@/lib/api/ai";
+import { enumLabel, formatPercent } from "@/lib/labels";
 import { PERMISSIONS, usePermissions } from "@/lib/permissions";
 import { RejectDialog } from "@/features/ai-inbox/RejectDialog";
 import { QueryError } from "@/components/query-error";
@@ -202,7 +203,7 @@ export function AiInboxPage() {
             <option value="">{t("aiInbox.all")}</option>
             {["extracted_item", "link", "duplicate", "classification", "owner"].map((kind) => (
               <option key={kind} value={kind}>
-                {kind}
+                {enumLabel(t, "aiSuggestionKind", kind)}
               </option>
             ))}
           </select>
@@ -398,11 +399,13 @@ function SuggestionCard({
           onClick={(e) => e.stopPropagation()}
           className="size-3.5"
         />
-        <Badge variant={KIND_BADGE[suggestion.kind] ?? "muted"}>{suggestion.kind}</Badge>
+        <Badge variant={KIND_BADGE[suggestion.kind] ?? "muted"}>
+          {enumLabel(t, "aiSuggestionKind", suggestion.kind)}
+        </Badge>
         <span className="truncate font-medium">{String(payload?.title ?? "")}</span>
         {suggestion.confidence != null ? (
           <span className="text-[10px] text-muted-foreground">
-            {Math.round(Number(suggestion.confidence) * 100)}%
+            {formatPercent(Number(suggestion.confidence))}
           </span>
         ) : null}
       </div>
@@ -500,10 +503,12 @@ function SuggestionDetail({
       </CardHeader>
       <CardContent className="space-y-3 pt-0 text-xs">
         <div className="flex flex-wrap gap-1">
-          <Badge variant={KIND_BADGE[detail.kind] ?? "muted"}>{detail.kind}</Badge>
-          <Badge variant="muted">{detail.status}</Badge>
+          <Badge variant={KIND_BADGE[detail.kind] ?? "muted"}>
+            {enumLabel(t, "aiSuggestionKind", detail.kind)}
+          </Badge>
+          <Badge variant="muted">{enumLabel(t, "aiSuggestionStatus", detail.status)}</Badge>
           {detail.confidence != null ? (
-            <Badge variant="outline">{Math.round(Number(detail.confidence) * 100)}%</Badge>
+            <Badge variant="outline">{formatPercent(Number(detail.confidence))}</Badge>
           ) : null}
         </div>
 
@@ -545,7 +550,7 @@ function SuggestionDetail({
                 >
                   {EXTRACTED_KINDS.map((k) => (
                     <option key={k} value={k}>
-                      {k}
+                      {enumLabel(t, "workType", k)}
                     </option>
                   ))}
                 </select>
@@ -598,7 +603,14 @@ function SuggestionDetail({
           </div>
         ) : (
           <div className="grid gap-1.5 sm:grid-cols-2">
-            <MetaRow label={t("aiInbox.fieldKind")} value={String(payload?.kind ?? "—")} />
+            <MetaRow
+              label={t("aiInbox.fieldKind")}
+              value={
+                payload?.kind
+                  ? enumLabel(t, "workType", String(payload.kind))
+                  : t("common.notAvailable")
+              }
+            />
             <MetaRow
               label={t("aiInbox.fieldPriority")}
               value={payload?.priority == null ? "—" : String(payload.priority)}

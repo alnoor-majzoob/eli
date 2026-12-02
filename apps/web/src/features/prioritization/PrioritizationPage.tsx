@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 import { ChevronDown, ChevronUp, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
@@ -11,6 +12,7 @@ import { problemMessage } from "@/lib/api";
 import { getPrioritization, requestOverride, type PrioritizedItem } from "@/lib/api/prioritization";
 import { listUsers, type UserRead } from "@/lib/api/users";
 import { useAuth } from "@/lib/auth";
+import { enumLabel, formatNumber } from "@/lib/labels";
 import { PERMISSIONS, usePermissions } from "@/lib/permissions";
 
 const TIER_VARIANTS: Record<number, BadgeProps["variant"]> = {
@@ -26,14 +28,14 @@ const TIERS = [1, 2, 3, 4] as const;
 const PRIORITY_OVERRIDE_ROLES = new Set(["executive", "portfolio_manager", "admin"]);
 
 function formatScore(score: number): string {
-  return Number.isFinite(score) ? score.toFixed(2) : "";
+  return Number.isFinite(score) ? formatNumber(score, 2) : "";
 }
 
-function rationaleSummary(rationale: PrioritizedItem["rationale"]): string | null {
+function rationaleSummary(t: TFunction, rationale: PrioritizedItem["rationale"]): string | null {
   if (!rationale) return null;
   const entries = Object.entries(rationale)
     .filter((entry): entry is [string, number] => typeof entry[1] === "number")
-    .map(([key, value]) => `${key}: ${value}`)
+    .map(([key, value]) => `${enumLabel(t, "scoreCriterion", key)}: ${formatNumber(value)}`)
     .join(", ");
   return entries.length > 0 ? entries : null;
 }
@@ -154,7 +156,7 @@ export function PrioritizationPage() {
             </thead>
             <tbody>
               {items.map((item, index) => {
-                const summary = rationaleSummary(item.rationale);
+                const summary = rationaleSummary(t, item.rationale);
                 const isExpanded = expandedId === item.id;
                 return (
                   <tr
@@ -185,7 +187,7 @@ export function PrioritizationPage() {
                     </td>
                     <td className="py-3 pr-4 text-muted-foreground">{index + 1}</td>
                     <td className="py-3 pr-4">
-                      <Badge variant="outline">{item.type}</Badge>
+                      <Badge variant="outline">{enumLabel(t, "workType", item.type)}</Badge>
                     </td>
                     <td className="py-3 pr-4">
                       <Link to={`/items/${item.id}`} className="font-medium hover:underline">

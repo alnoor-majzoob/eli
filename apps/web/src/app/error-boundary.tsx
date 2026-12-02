@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
+import i18n from "@/lib/i18n";
+
 interface Props {
   children: ReactNode;
 }
@@ -15,7 +17,7 @@ export class AppErrorBoundary extends Component<Props, State> {
   static getDerivedStateFromError(error: unknown): State {
     return {
       hasError: true,
-      message: error instanceof Error ? error.message : "Unexpected application error",
+      message: error instanceof Error ? error.message : i18n.t("common.unexpectedError"),
     };
   }
 
@@ -28,14 +30,14 @@ export class AppErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex min-h-screen items-center justify-center bg-background p-6">
           <div className="w-full max-w-lg rounded-xl border bg-card p-8 shadow-sm">
-            <h1 className="text-lg font-semibold">Something went wrong</h1>
+            <h1 className="text-lg font-semibold">{i18n.t("common.errorTitle")}</h1>
             <p className="mt-2 break-words text-sm text-muted-foreground">{this.state.message}</p>
             <button
               type="button"
               onClick={() => window.location.assign("/")}
               className="mt-6 inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
             >
-              Reload the platform
+              {i18n.t("common.reloadPlatform")}
             </button>
           </div>
         </div>

@@ -45,7 +45,10 @@
     "noImpact": "No downstream impact.",
     "depth": "Depth",
     "exploreFromHere": "Explore from here",
-    "chainHelp": "Chain from the root to the selected item."
+    "chainHelp": "Chain from the root to the selected item.",
+    "simulated": "SIM",
+    "expanded": "expanded",
+    "ragLabel": "RAG: {{value}}"
   },
   "prioritization": {
     "title": "Prioritization",
@@ -226,7 +229,8 @@
     "secondApproverRequired": "A distinct second approver (source.approve) is required.",
     "nameOwnerRequired": "Name and owner are required.",
     "recordTypes": "Record types",
-    "modes": "Modes"
+    "modes": "Modes",
+    "lagValue": "{{value}}s"
   },
   "header": {
     "environment": "Environment",
@@ -285,7 +289,10 @@
     "rag": "RAG status",
     "total": "Total items",
     "overdue": "Overdue",
-    "recent": "Recent"
+    "recent": "Recent",
+    "noSimulatedSystems": "No simulated systems configured.",
+    "objectStoreDetail": "{{mode}} object store",
+    "online": "Online"
   },
   "status": {
     "healthy": "Healthy",
@@ -345,7 +352,17 @@
     "action": "Action",
     "links": "Links",
     "recent": "Recent",
-    "asOf": "As of {{time}}"
+    "asOf": "As of {{time}}",
+    "workItem": "Work item",
+    "entityType": "Entity type",
+    "primaryNavigation": "Primary navigation",
+    "errorTitle": "Something went wrong",
+    "reloadPlatform": "Reload the platform",
+    "orgUnit": "Org unit {{id}}",
+    "notAvailable": "—",
+    "back": "Back",
+    "unexpectedError": "Unexpected application error",
+    "unexpectedRoutingError": "Unexpected routing error"
   },
   "roles": {
     "executive": "Executive",
@@ -358,13 +375,18 @@
     "ai_reviewer": "AI Reviewer",
     "integration_admin": "Integration Admin",
     "auditor": "Auditor",
-    "admin": "Administrator"
+    "admin": "Administrator",
+    "hsse_manager": "HSSE Manager",
+    "executive_sponsor": "Executive Sponsor"
   },
   "audit": {
     "rows": "{{count}} chain rows",
     "chainOk": "Chain OK",
     "chainBroken": "Chain broken at {{at}}",
-    "verify": "Verify chain"
+    "verify": "Verify chain",
+    "subtitle": "Tamper-evident audit trail across the platform.",
+    "filterAction": "Filter by action",
+    "filterEntity": "Filter by entity ID"
   },
   "forbidden": {
     "title": "Not permitted",
@@ -379,5 +401,252 @@
     "inputPlaceholder": "Type a question…",
     "send": "Send",
     "toolsUsed": "Tools used"
+  },
+  "approvals": {
+    "subtitle": "Pending approvals, their work items and approver roles."
+  },
+  "enums": {
+    "workType": {
+      "objective": "Objective",
+      "key_result": "Key result",
+      "initiative": "Initiative",
+      "demand": "Demand",
+      "program": "Program",
+      "project": "Project",
+      "milestone": "Milestone",
+      "task": "Task",
+      "commitment": "Commitment",
+      "risk": "Risk",
+      "issue": "Issue",
+      "benefit": "Benefit",
+      "decision": "Decision"
+    },
+    "workStatus": {
+      "draft": "Draft",
+      "submitted": "Submitted",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "active": "Active",
+      "on_hold": "On hold",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "linkType": {
+      "part_of": "Part of",
+      "aligns_to": "Aligns to",
+      "depends_on": "Depends on",
+      "fulfils": "Fulfils",
+      "realizes": "Realizes",
+      "threatens": "Threatens",
+      "mitigates": "Mitigates",
+      "duplicate_of": "Duplicate of",
+      "related_to": "Related to",
+      "derived_from": "Derived from",
+      "assigned_to": "Assigned to"
+    },
+    "approvalStatus": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "delegated": "Delegated"
+    },
+    "escalationStatus": {
+      "open": "Open",
+      "acknowledged": "Acknowledged"
+    },
+    "auditAction": {
+      "ai_suggestion": {
+        "accepted": "AI suggestion accepted"
+      },
+      "approval": {
+        "delegated": "Approval delegated",
+        "denied": "Approval denied",
+        "escalated": "Approval escalated"
+      },
+      "approved_source": {
+        "created": "Source created",
+        "updated": "Source updated",
+        "deleted": "Source deleted"
+      },
+      "benefit": {
+        "measurement_created": "Benefit measurement recorded",
+        "measurement_updated": "Benefit measurement updated"
+      },
+      "demand": {
+        "converted_to_project": "Demand converted to project"
+      },
+      "demo": {
+        "inject_event": "Demo event injected",
+        "reset": "Demo data reset"
+      },
+      "priority": {
+        "overridden": "Priority overridden",
+        "override_denied": "Priority override denied"
+      },
+      "scenario": {
+        "promoted": "Scenario promoted"
+      },
+      "work_item": {
+        "approved": "Work item approved",
+        "created": "Work item created",
+        "deleted": "Work item deleted",
+        "submitted": "Work item submitted",
+        "updated": "Work item updated",
+        "rejected": "Work item rejected"
+      },
+      "work_link": {
+        "created": "Link created",
+        "deleted": "Link deleted"
+      },
+      "write_back": {
+        "approved": "Write-back approved",
+        "executed": "Write-back executed"
+      }
+    },
+    "entityType": {
+      "work_item": "Work item",
+      "approved_source": "Approved source",
+      "allocation": "Allocation",
+      "score": "Score",
+      "scenario": "Scenario",
+      "competency": "Competency",
+      "workflow_instance": "Workflow instance",
+      "workflow_def": "Workflow definition",
+      "llm_call": "LLM call",
+      "app_user": "User",
+      "org_unit": "Org unit",
+      "source_artifact": "Source artifact",
+      "sync_conflict": "Sync conflict",
+      "write_back_change": "Write-back change",
+      "benefit_measurement": "Benefit measurement"
+    },
+    "actorType": {
+      "user": "User",
+      "system": "System",
+      "ai": "AI"
+    },
+    "sourceClassification": {
+      "public": "Public",
+      "internal": "Internal",
+      "confidential": "Confidential",
+      "restricted": "Restricted"
+    },
+    "connectorMode": {
+      "sim": "Simulation",
+      "live": "Live",
+      "pull": "Pull",
+      "push": "Push"
+    },
+    "recordType": {
+      "activity": "Activity",
+      "milestone": "Milestone",
+      "work_order": "Work order",
+      "cost_centre": "Cost centre",
+      "purchase_order": "Purchase order",
+      "budget": "Budget",
+      "employee": "Employee",
+      "certification": "Certification",
+      "leave": "Leave",
+      "meeting": "Meeting",
+      "message": "Message",
+      "document": "Document"
+    },
+    "health": {
+      "ok": "Healthy",
+      "degraded": "Degraded",
+      "stale": "Stale",
+      "down": "Down",
+      "unavailable": "Unavailable"
+    },
+    "writeBackAction": {
+      "update": "Update",
+      "create": "Create",
+      "delete": "Delete"
+    },
+    "writeBackStatus": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "executed": "Executed",
+      "rejected": "Rejected"
+    },
+    "capacityStatus": {
+      "red": "Overloaded",
+      "amber": "At risk",
+      "green": "Available"
+    },
+    "strategy": {
+      "reassign": "Reassign",
+      "resequence": "Resequence",
+      "reprioritise": "Reprioritise",
+      "augment": "Augment"
+    },
+    "rag": {
+      "green": "Green",
+      "amber": "Amber",
+      "red": "Red"
+    },
+    "database": {
+      "sqlite": "SQLite",
+      "postgresql": "PostgreSQL",
+      "postgres": "PostgreSQL"
+    },
+    "llmMode": {
+      "replay": "Replay",
+      "live": "Live",
+      "off": "Off"
+    },
+    "authMode": {
+      "dev": "Development",
+      "oidc": "OIDC"
+    },
+    "objectStore": {
+      "local": "Local",
+      "s3": "S3",
+      "minio": "MinIO"
+    },
+    "scoreCriterion": {
+      "strategic_alignment": "Strategic alignment",
+      "business_value": "Business value",
+      "financial_impact": "Financial impact",
+      "operational_impact": "Operational impact",
+      "hse_criticality": "HSE criticality",
+      "risk": "Risk",
+      "urgency": "Urgency",
+      "dependency": "Dependency",
+      "resource_constraint": "Resource constraint"
+    },
+    "origin": {
+      "external": "External",
+      "ai_extracted": "AI extracted",
+      "system": "System",
+      "resource": "Resource"
+    },
+    "appEnv": {
+      "local": "Local",
+      "dev": "Development",
+      "development": "Development",
+      "staging": "Staging",
+      "production": "Production",
+      "test": "Test"
+    },
+    "aiSuggestionKind": {
+      "extracted_item": "Extracted item",
+      "link": "Link",
+      "duplicate": "Duplicate",
+      "classification": "Classification",
+      "owner": "Owner"
+    },
+    "aiSuggestionStatus": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "rejected": "Rejected"
+    },
+    "system": {
+      "p6": "Primavera P6",
+      "eam": "EAM / Maximo",
+      "erp": "ERP",
+      "hr": "HR",
+      "m365": "Microsoft 365"
+    }
   }
 }

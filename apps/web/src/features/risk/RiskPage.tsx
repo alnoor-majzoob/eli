@@ -15,6 +15,7 @@ import {
 import { PERMISSIONS, usePermissions } from "@/lib/permissions";
 import { QueryError } from "@/components/query-error";
 import { problemMessage } from "@/lib/api";
+import { enumLabel, formatNumber, formatPercent, roleLabel } from "@/lib/labels";
 
 function riskClass(riskScore: number): string {
   if (riskScore >= 0.8) return "text-destructive";
@@ -112,15 +113,15 @@ export function RiskPage() {
                 >
                   <td className="py-3 pr-4 font-medium">{row.title}</td>
                   <td className="py-3 pr-4">
-                    <Badge variant="outline">{row.type}</Badge>
+                    <Badge variant="outline">{enumLabel(t, "workType", row.type)}</Badge>
                   </td>
                   <td className="py-3 pr-4 text-right font-mono">
-                    {row.confidence === null ? "—" : `${Math.round(row.confidence * 100)}%`}
+                    {formatPercent(row.confidence)}
                   </td>
-                  <td className="py-3 pr-4 text-right font-mono">{row.impact.toFixed(2)}</td>
+                  <td className="py-3 pr-4 text-right font-mono">{formatNumber(row.impact, 2)}</td>
                   <td className="py-3 pr-4 text-right font-semibold">
                     <span className={riskClass(row.risk_score)} data-testid="risk-score">
-                      {row.risk_score.toFixed(2)}
+                      {formatNumber(row.risk_score, 2)}
                     </span>
                   </td>
                 </tr>
@@ -154,14 +155,14 @@ export function RiskPage() {
                 <div className="min-w-0">
                   <p className="font-medium">{escalation.root_cause}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {escalation.target_role}
+                    {roleLabel(t, escalation.target_role)}
                     {" · "}
                     {t("risk.due", { days: daysUntil(escalation.due_at) })}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Badge variant={escalation.status === "acknowledged" ? "outline" : "destructive"}>
-                    {escalation.status}
+                    {enumLabel(t, "escalationStatus", escalation.status)}
                   </Badge>
                   {escalation.status !== "acknowledged" && canAcknowledge ? (
                     <Button

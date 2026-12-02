@@ -2,15 +2,20 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { listAudit, verifyAudit } from "@/lib/api/audit";
 import { problemMessage } from "@/lib/api";
+import { enumLabel, formatDateTime, shortId } from "@/lib/labels";
+import { useUserLookup, useWorkItemLookup } from "@/lib/lookups";
 
 export function AuditPage() {
   const { t } = useTranslation();
+  const { nameFor } = useUserLookup();
+  const { titleFor } = useWorkItemLookup();
   const [action, setAction] = useState("");
   const [entityId, setEntityId] = useState("");
   const [audit, setAudit] = useState<any[]>([]);
@@ -45,7 +50,7 @@ export function AuditPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
         <h2 className="text-2xl font-semibold tracking-tight">{t("nav.audit")}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{t("common.refresh")}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("audit.subtitle")}</p>
       </div>
       {error ? (
         <p role="alert" className="text-sm text-destructive">
@@ -57,13 +62,13 @@ export function AuditPage() {
         <input
           value={action}
           onChange={(event) => setAction(event.target.value)}
-          placeholder={t("common.filter")}
+          placeholder={t("audit.filterAction")}
           className="h-9 w-full rounded-md border bg-background px-3 text-sm sm:w-48"
         />
         <input
           value={entityId}
           onChange={(event) => setEntityId(event.target.value)}
-          placeholder={t("common.entity")}
+          placeholder={t("audit.filterEntity")}
           className="h-9 w-full rounded-md border bg-background px-3 text-sm sm:w-64"
         />
         <Button size="sm" disabled={busy} onClick={() => void load()}>
@@ -99,18 +104,36 @@ export function AuditPage() {
                 <th className="text-left">{t("common.created")}</th>
                 <th className="text-left">{t("common.actor")}</th>
                 <th className="text-left">{t("common.action")}</th>
-                <th className="text-left">{t("common.status")}</th>
+                <th className="text-left">{t("common.entityType")}</th>
               </tr>
             </thead>
             <tbody>
               {audit.map((entry) => (
                 <tr key={entry.seq} className="border-b border-border">
                   <td className="py-2 pl-2">{entry.seq}</td>
-                  <td className="py-2">{entry.ts}</td>
-                  <td className="py-2">{entry.actor_id ?? "-"}</td>
-                  <td className="py-2 font-medium">{entry.action}</td>
+                  <td className="py-2">{formatDateTime(entry.ts)}</td>
                   <td className="py-2">
-                    <Badge variant="muted">{entry.entity_type ?? ""}</Badge>
+                    {entry.actor_id
+                      ? nameFor(entry.actor_id)
+                      : enumLabel(t, "actorType", entry.actor_type)}
+                  </td>
+                  <td className="py-2 font-medium">{enumLabel(t, "auditAction", entry.action)}</td>
+                  <td className="py-2">
+                    <Badge variant="muted">{enumLabel(t, "entityType", entry.entity_type)}</Badge>
+                    {entry.entity_id ? (
+                      <span className="ml-2 text-muted-foreground">
+                        {entry.entity_type === "work_item" ? (
+                          <Link
+                            to={`/items/${entry.entity_id}`}
+                            className="text-primary hover:underline"
+                          >
+                            {titleFor(entry.entity_id)}
+                          </Link>
+                        ) : (
+                          shortId(entry.entity_id)
+                        )}
+                      </span>
+                    ) : null}
                   </td>
                 </tr>
               ))}

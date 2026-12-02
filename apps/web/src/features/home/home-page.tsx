@@ -17,6 +17,7 @@ import { SimBadge, SyntheticBadge } from "@/components/badges";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth";
+import { enumLabel } from "@/lib/labels";
 import { useHealth, usePlatformConfig, useReadiness } from "@/lib/platform";
 import { cn } from "@/lib/utils";
 
@@ -140,14 +141,14 @@ export function HomePage() {
             !platform
               ? t("status.checking")
               : platform.ai_enabled
-                ? platform.llm_mode.toUpperCase()
+                ? enumLabel(t, "llmMode", platform.llm_mode)
                 : t("status.unavailable")
           }
           detail={aiState}
           badge={
             platform && (!platform.ai_enabled || platform.llm_mode === "replay") ? (
               <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">
-                {platform.llm_mode.toUpperCase()}
+                {enumLabel(t, "llmMode", platform.llm_mode)}
               </Badge>
             ) : null
           }
@@ -155,14 +156,20 @@ export function HomePage() {
         <StatCard
           icon={Database}
           label={t("home.dataModeTitle")}
-          value={platform ? platform.database.toUpperCase() : t("status.checking")}
-          detail={`${platform?.object_store ?? ""} object store`}
+          value={platform ? enumLabel(t, "database", platform.database) : t("status.checking")}
+          detail={
+            platform
+              ? t("home.objectStoreDetail", {
+                  mode: enumLabel(t, "objectStore", platform.object_store),
+                })
+              : ""
+          }
           badge={<Badge variant="success">{t("badges.local")}</Badge>}
         />
         <StatCard
           icon={KeyRound}
           label={t("home.authModeTitle")}
-          value={platform ? platform.auth_mode.toUpperCase() : t("status.checking")}
+          value={platform ? enumLabel(t, "authMode", platform.auth_mode) : t("status.checking")}
           detail={platform?.auth_mode === "oidc" ? t("home.authOidc") : t("home.authDev")}
           badge={<ShieldCheck className="size-4 text-success" />}
         />
@@ -186,7 +193,7 @@ export function HomePage() {
                   <CardDescription className="mt-1">{t("home.phaseBody")}</CardDescription>
                 </div>
                 <Badge variant="success" className="shrink-0">
-                  Online
+                  {t("home.online")}
                 </Badge>
               </div>
             </CardHeader>
@@ -221,7 +228,7 @@ export function HomePage() {
                     </div>
                   ))
                 ) : (
-                  <p className="text-sm text-muted-foreground">No simulated systems configured.</p>
+                  <p className="text-sm text-muted-foreground">{t("home.noSimulatedSystems")}</p>
                 )}
               </div>
             </CardContent>
@@ -258,7 +265,11 @@ export function HomePage() {
               />
               <StatusRow
                 label={t("home.objectStoreStatus")}
-                value={platform?.object_store ?? t("status.checking")}
+                value={
+                  platform
+                    ? enumLabel(t, "objectStore", platform.object_store)
+                    : t("status.checking")
+                }
                 ok={Boolean(platform)}
               />
               <StatusRow label={t("home.timezone")} value={timeZone} ok />
@@ -285,7 +296,10 @@ export function HomePage() {
                 {health.data?.app ?? "EIL"} · v{health.data?.version ?? "0.1.0"}
               </p>
               <p className="mt-1 text-xs text-sidebar-muted">
-                {platform?.app_env ?? "local"} · {platform?.tenant_timezone ?? "UTC"}
+                {platform
+                  ? enumLabel(t, "appEnv", platform.app_env)
+                  : enumLabel(t, "appEnv", "local")}{" "}
+                · {platform?.tenant_timezone ?? "UTC"}
               </p>
             </CardContent>
           </Card>

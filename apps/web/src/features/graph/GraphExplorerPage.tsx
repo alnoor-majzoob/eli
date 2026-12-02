@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDownstreamImpact, getLineage, getNeighbors, type GraphNode } from "@/lib/api/graph";
+import { enumLabel, formatDate } from "@/lib/labels";
 import { listItemsPage } from "@/lib/api/items";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +61,7 @@ interface WorkGraphNodeData {
 }
 
 function WorkGraphNode({ data }: { data: WorkGraphNodeData }) {
+  const { t } = useTranslation();
   const ragClass = RAG_STYLES[data.rag] ?? RAG_STYLES.none;
   return (
     <div className={cn("rounded-md border px-2.5 py-1.5 text-xs shadow-sm", ragClass)}>
@@ -67,11 +69,11 @@ function WorkGraphNode({ data }: { data: WorkGraphNodeData }) {
         <span className="max-w-[110px] truncate font-medium" title={data.label}>
           {data.label}
         </span>
-        {data.sim ? <Badge variant="outline">SIM</Badge> : null}
+        {data.sim ? <Badge variant="outline">{t("graph.simulated")}</Badge> : null}
       </div>
       <div className="mt-0.5 flex items-center gap-1 text-[9px] uppercase text-muted-foreground">
-        <span>{data.type ?? "resource"}</span>
-        {data.expanded ? <span className="text-primary">· expanded</span> : null}
+        <span>{data.type ? enumLabel(t, "workType", data.type) : t("graph.resource")}</span>
+        {data.expanded ? <span className="text-primary">· {t("graph.expanded")}</span> : null}
       </div>
     </div>
   );
@@ -121,8 +123,11 @@ export function GraphExplorerPage() {
   });
   const options = useMemo((): RootOption[] => {
     const items = (rootOptions?.items ?? []) as { id: string; type: string; title: string }[];
-    return items.map((item) => ({ id: item.id, label: `${item.type}: ${item.title}` }));
-  }, [rootOptions]);
+    return items.map((item) => ({
+      id: item.id,
+      label: `${enumLabel(t, "workType", item.type)}: ${item.title}`,
+    }));
+  }, [rootOptions, t]);
 
   const lineageQuery = useQuery({
     queryKey: ["graph", "lineage", rootId],
@@ -353,7 +358,7 @@ export function GraphExplorerPage() {
                           })
                         }
                       >
-                        {status}
+                        {enumLabel(t, "workStatus", status)}
                       </Button>
                     ))}
                   </div>
@@ -367,7 +372,7 @@ export function GraphExplorerPage() {
                   <div className="flex flex-wrap gap-1">
                     {typeSet.map((type) => (
                       <Badge key={type} variant="outline" className="h-6 px-2 text-[10px]">
-                        {type}
+                        {enumLabel(t, "workType", type)}
                       </Badge>
                     ))}
                   </div>
@@ -384,7 +389,9 @@ export function GraphExplorerPage() {
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="text-base">{selected.title}</CardTitle>
               <div className="flex items-center gap-2">
-                {selected.is_simulated ? <Badge variant="outline">SIM</Badge> : null}
+                {selected.is_simulated ? (
+                  <Badge variant="outline">{t("graph.simulated")}</Badge>
+                ) : null}
                 <Button
                   variant="outline"
                   size="sm"
@@ -405,10 +412,18 @@ export function GraphExplorerPage() {
               </div>
             </div>
             <div className="flex flex-wrap gap-1">
-              <Badge variant="muted">{selected.type ?? "resource"}</Badge>
-              <Badge variant="outline">{selected.status ?? t("graph.resource")}</Badge>
+              <Badge variant="muted">
+                {selected.type ? enumLabel(t, "workType", selected.type) : t("graph.resource")}
+              </Badge>
+              <Badge variant="outline">
+                {selected.status
+                  ? enumLabel(t, "workStatus", selected.status)
+                  : t("graph.resource")}
+              </Badge>
               <Badge variant="outline" className={RAG_STYLES[ragOf(selected)]}>
-                RAG: {ragOf(selected)}
+                {ragOf(selected) === "none"
+                  ? t("graph.ragLabel", { value: t("common.notAvailable") })
+                  : t("graph.ragLabel", { value: enumLabel(t, "rag", ragOf(selected)) })}
               </Badge>
             </div>
           </CardHeader>
@@ -418,28 +433,28 @@ export function GraphExplorerPage() {
             ) : null}
             {selected.origin === "external" || selected.origin === "ai_extracted" ? (
               <div className="text-[10px] text-muted-foreground">
-                {t("graph.origin")}: {selected.origin}
+                {t("graph.origin")}: {enumLabel(t, "origin", selected.origin)}
               </div>
             ) : null}
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-[10px] text-muted-foreground">
               {selected.attributes?.planned_start ? (
                 <span>
-                  {t("graph.plannedStart")}: {selected.attributes.planned_start}
+                  {t("graph.plannedStart")}: {formatDate(selected.attributes.planned_start)}
                 </span>
               ) : null}
               {selected.attributes?.planned_end ? (
                 <span>
-                  {t("graph.plannedEnd")}: {selected.attributes.planned_end}
+                  {t("graph.plannedEnd")}: {formatDate(selected.attributes.planned_end)}
                 </span>
               ) : null}
               {selected.attributes?.baseline_end ? (
                 <span>
-                  {t("graph.baselineEnd")}: {selected.attributes.baseline_end}
+                  {t("graph.baselineEnd")}: {formatDate(selected.attributes.baseline_end)}
                 </span>
               ) : null}
               {selected.attributes?.forecast_end ? (
                 <span>
-                  {t("graph.forecastEnd")}: {selected.attributes.forecast_end}
+                  {t("graph.forecastEnd")}: {formatDate(selected.attributes.forecast_end)}
                 </span>
               ) : null}
             </div>
@@ -474,7 +489,8 @@ export function GraphExplorerPage() {
                       className="flex items-center justify-between rounded border px-2 py-1 text-xs"
                     >
                       <span className="truncate">
-                        {item.type}: {nodeMap.get(item.id)?.title ?? item.title}
+                        {enumLabel(t, "workType", item.type)}:{" "}
+                        {nodeMap.get(item.id)?.title ?? item.title}
                       </span>
                       <span className="text-muted-foreground">
                         {t("graph.depth")}: {item.depth}

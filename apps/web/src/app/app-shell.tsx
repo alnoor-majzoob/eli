@@ -49,13 +49,33 @@ const NAV_GROUPS: { labelKey: string; items: NavEntry[] }[] = [
       { key: "portfolio", icon: FolderKanban, to: "/portfolio", permission: PERMISSIONS.WORK_VIEW },
       { key: "tasks", icon: ListChecks, to: "/tasks", permission: PERMISSIONS.WORK_VIEW },
       { key: "capacity", icon: BarChart2, to: "/capacity", permission: PERMISSIONS.WORK_VIEW },
-      { key: "executive", icon: TrendingUp, to: "/executive", permission: PERMISSIONS.DASHBOARD_VIEW },
-      { key: "presenter", icon: Monitor, to: "/executive/presenter", permission: PERMISSIONS.DASHBOARD_VIEW },
+      {
+        key: "executive",
+        icon: TrendingUp,
+        to: "/executive",
+        permission: PERMISSIONS.DASHBOARD_VIEW,
+      },
+      {
+        key: "presenter",
+        icon: Monitor,
+        to: "/executive/presenter",
+        permission: PERMISSIONS.DASHBOARD_VIEW,
+      },
       { key: "risk", icon: TriangleAlert, to: "/risk", permission: PERMISSIONS.WORK_VIEW },
-      { key: "prioritization", icon: ShieldCheck, to: "/prioritization", permission: PERMISSIONS.WORK_VIEW },
+      {
+        key: "prioritization",
+        icon: ShieldCheck,
+        to: "/prioritization",
+        permission: PERMISSIONS.WORK_VIEW,
+      },
       { key: "graph", icon: GitMerge, to: "/graph", permission: PERMISSIONS.WORK_VIEW },
       { key: "aiInbox", icon: Sparkles, to: "/ai/inbox", permission: PERMISSIONS.WORK_VIEW },
-      { key: "connectors", icon: PlugZap, to: "/admin/connectors", permission: PERMISSIONS.CONNECTOR_MANAGE },
+      {
+        key: "connectors",
+        icon: PlugZap,
+        to: "/admin/connectors",
+        permission: PERMISSIONS.CONNECTOR_MANAGE,
+      },
     ],
   },
   {
@@ -88,7 +108,10 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
 
-      <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5" aria-label="Primary">
+      <nav
+        className="flex-1 space-y-6 overflow-y-auto px-3 py-5"
+        aria-label={t("common.primaryNavigation")}
+      >
         {groups.map((group) => (
           <div key={group.labelKey}>
             <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-sidebar-muted">

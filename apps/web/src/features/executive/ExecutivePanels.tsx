@@ -4,6 +4,7 @@ import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ExecutiveSummary } from "@/lib/api/executive";
 import type { EscalationRow, RadarRow } from "@/lib/api/risk";
+import { enumLabel, formatDate, formatNumber, roleLabel, shortId } from "@/lib/labels";
 
 const BADGE_VARIANT: Record<string, BadgeProps["variant"]> = {
   red: "destructive",
@@ -12,7 +13,7 @@ const BADGE_VARIANT: Record<string, BadgeProps["variant"]> = {
 };
 
 const f2 = (value: number | null | undefined) =>
-  value === null || value === undefined ? "—" : value.toFixed(2);
+  value === null || value === undefined ? "—" : formatNumber(value, 2);
 
 const daysUntil = (dueAt: string) => Math.ceil((new Date(dueAt).getTime() - Date.now()) / 86400000);
 
@@ -31,6 +32,7 @@ export function ExecutivePanels({
 }: ExecutivePanelsProps) {
   const { t } = useTranslation();
   const big = variant === "presenter";
+  const resourceName = (id: string) => s.users?.[id] ?? shortId(id);
   const panelGrid = big ? "grid gap-6 md:grid-cols-2 xl:grid-cols-3" : undefined;
   const cardClass = big ? "border-2 shadow-lg" : undefined;
   const valueClass = big ? "text-2xl font-bold" : "font-mono";
@@ -50,7 +52,7 @@ export function ExecutivePanels({
         <CardContent>
           <p className="text-base">
             {t("executive.committedTotal", { count: s.committed.total })} —{" "}
-            {t("executive.asOf", { date: new Date(s.as_of).toLocaleDateString() })}
+            {t("executive.asOf", { date: formatDate(s.as_of) })}
           </p>
           <p className="mt-1 text-base">
             {t("executive.committedAvg", { confidence: f2(s.committed.avg_confidence) })}
@@ -60,7 +62,9 @@ export function ExecutivePanels({
               {s.committed.by_org_unit.map((row) => (
                 <li key={String(row.org_unit_id)}>
                   {t("executive.byOrgUnit", {
-                    unit: row.org_unit_id ?? t("executive.otherUnit"),
+                    unit: row.org_unit_id
+                      ? t("common.orgUnit", { id: shortId(row.org_unit_id) })
+                      : t("executive.otherUnit"),
                     count: row.count,
                     confidence: f2(row.min_confidence),
                   })}
@@ -119,10 +123,11 @@ export function ExecutivePanels({
                 className={rowClass}
               >
                 <span className="min-w-0 truncate">
-                  {String(row.resource_id).slice(0, 8)} ·{" "}
-                  {new Date(row.week_start).toLocaleDateString()}
+                  {resourceName(row.resource_id)} · {formatDate(row.week_start)}
                 </span>
-                <Badge variant={BADGE_VARIANT[row.status] ?? "muted"}>{row.status}</Badge>
+                <Badge variant={BADGE_VARIANT[row.status] ?? "muted"}>
+                  {enumLabel(t, "capacityStatus", row.status)}
+                </Badge>
               </p>
             ))
           )}
@@ -187,7 +192,8 @@ export function ExecutivePanels({
               <p key={row.id} data-testid="executive-intervention" className={rowClass}>
                 <span className="min-w-0 truncate">{row.root_cause}</span>
                 <span className="shrink-0 text-xs text-muted-foreground">
-                  {row.target_role} · {t("executive.dueIn", { days: daysUntil(row.due_at) })}
+                  {roleLabel(t, row.target_role)} ·{" "}
+                  {t("executive.dueIn", { days: daysUntil(row.due_at) })}
                 </span>
               </p>
             ))

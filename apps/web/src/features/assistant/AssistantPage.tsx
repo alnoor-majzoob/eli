@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { problemMessage } from "@/lib/api";
 import { askEil, type AskEilResponse } from "@/lib/api/assistant";
+import { useWorkItemLookup } from "@/lib/lookups";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -15,6 +16,7 @@ interface ChatMessage {
 
 export function AssistantPage() {
   const { t } = useTranslation();
+  const { titleFor } = useWorkItemLookup();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -81,7 +83,7 @@ export function AssistantPage() {
                   <div className="mt-2 flex flex-wrap gap-2 text-xs">
                     {message.citations.map((citation) => (
                       <Link key={citation.id} to={`/items/${citation.id}`} className="underline">
-                        {citation.id.slice(0, 8)}
+                        {titleFor(citation.id)}
                       </Link>
                     ))}
                   </div>

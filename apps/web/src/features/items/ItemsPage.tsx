@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { problemMessage } from "@/lib/api";
 import { QueryError } from "@/components/query-error";
 import { createItem, listItemsPage, submitItem, updateItemStatus } from "@/lib/api/items";
+import { enumLabel, formatDate } from "@/lib/labels";
 import { PERMISSIONS, usePermissions } from "@/lib/permissions";
 
 export interface ItemsPageProps {
@@ -189,11 +190,13 @@ function WorkItemSummaryCard({
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2">
               <span className="truncate text-sm font-semibold">{item.title}</span>
-              <Badge variant={statusVariant(item.status)}>{item.status}</Badge>
+              <Badge variant={statusVariant(item.status)}>
+                {enumLabel(t, "workStatus", item.status)}
+              </Badge>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span>{item.type}</span>
-              {item.planned_end ? <span>{item.planned_end}</span> : null}
+              <span>{enumLabel(t, "workType", item.type)}</span>
+              {item.planned_end ? <span>{formatDate(item.planned_end)}</span> : null}
               <Link
                 to={`/items/${item.id}`}
                 className="inline-flex items-center gap-1 rounded text-primary hover:underline"
@@ -220,7 +223,7 @@ function WorkItemSummaryCard({
                     variant="outline"
                     onClick={() => onStatus(item, nextStatus(item.status))}
                   >
-                    {nextStatus(item.status)}
+                    {enumLabel(t, "workStatus", nextStatus(item.status))}
                   </Button>
                 )
               )}

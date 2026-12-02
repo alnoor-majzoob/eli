@@ -14,6 +14,7 @@ const deleteItem = vi.hoisted(() => vi.fn());
 const submitItem = vi.hoisted(() => vi.fn());
 const deleteLink = vi.hoisted(() => vi.fn());
 const listAudit = vi.hoisted(() => vi.fn());
+const listItemsPage = vi.hoisted(() => vi.fn());
 
 vi.mock("@/lib/api/items", () => ({
   getItem,
@@ -22,6 +23,7 @@ vi.mock("@/lib/api/items", () => ({
   deleteItem,
   submitItem,
   deleteLink,
+  listItemsPage,
 }));
 vi.mock("@/lib/api/audit", () => ({
   listAudit,
@@ -66,6 +68,7 @@ describe("item detail page", () => {
     getItem.mockReset().mockResolvedValue(item);
     listLinks.mockReset().mockResolvedValue([]);
     listAudit.mockReset().mockResolvedValue([]);
+    listItemsPage.mockReset().mockResolvedValue({ items: [], total: 0 });
     updateItem.mockReset().mockResolvedValue(item);
     deleteItem.mockReset().mockResolvedValue(undefined);
     submitItem.mockReset().mockResolvedValue(item);

@@ -5,9 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getBenefitRollup, type BenefitRollupRow } from "@/lib/api/executive";
 import { getExecutiveSummary } from "@/lib/api/executive";
 import { getRiskRadar, listEscalations } from "@/lib/api/risk";
+import { formatNumber } from "@/lib/labels";
 import { ExecutivePanels } from "./ExecutivePanels";
 
-const f2 = (value: number | null) => (value === null ? "-" : value.toFixed(2));
+const f2 = (value: number | null) => (value === null ? "—" : formatNumber(value, 2));
 
 function BenefitRollupPanel({ rollup }: { rollup: BenefitRollupRow[] }) {
   const { t } = useTranslation();

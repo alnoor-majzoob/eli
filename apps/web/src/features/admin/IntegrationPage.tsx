@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { problemMessage } from "@/lib/api";
 import { QueryError } from "@/components/query-error";
+import { enumLabel, formatDateTime, formatNumber } from "@/lib/labels";
 import {
   approveWriteback,
   createSource,
@@ -114,15 +115,22 @@ export default function IntegrationPage() {
               <tbody>
                 {connectors.map((connector) => (
                   <tr key={connector.system} className="border-b last:border-0">
-                    <td className="py-2 pr-4 font-medium">{connector.system}</td>
+                    <td className="py-2 pr-4 font-medium">
+                      {enumLabel(t, "system", connector.system)}
+                    </td>
                     <td className="py-2 pr-4">
                       <span className="text-muted-foreground">
-                        {connector.capabilities.record_types.join(", ")}
+                        {connector.capabilities.record_types
+                          .map((type) => enumLabel(t, "recordType", type))
+                          .join(", ")}
                       </span>
                     </td>
                     <td className="py-2 pr-4">
                       <span className="text-muted-foreground">
-                        {connector.capabilities.modes.join(" / ")} · {connector.mode}
+                        {connector.capabilities.modes
+                          .map((mode) => enumLabel(t, "connectorMode", mode))
+                          .join(" / ")}{" "}
+                        · {enumLabel(t, "connectorMode", connector.mode)}
                       </span>
                     </td>
                     <td className="py-2">
@@ -311,19 +319,22 @@ function SourceRow({
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{source.name}</p>
           <p className="text-[10px] text-muted-foreground">
-            {source.type} · {source.owner} · {source.classification}
+            {enumLabel(t, "system", source.type)} · {source.owner} ·{" "}
+            {enumLabel(t, "sourceClassification", source.classification)}
             {source.last_sync_at
-              ? ` · ${t("integration.lastSync")}: ${new Date(source.last_sync_at).toLocaleString()}`
+              ? ` · ${t("integration.lastSync")}: ${formatDateTime(source.last_sync_at)}`
               : ""}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge variant={BADGE[status.data?.health ?? "ok"] ?? "muted"}>
-            {t("integration.health")}: {status.data?.health ?? t("common.loading")}
+            {t("integration.health")}:{" "}
+            {status.data?.health ? enumLabel(t, "health", status.data.health) : t("common.loading")}
           </Badge>
           {status.data?.lag_seconds != null ? (
             <Badge variant="muted">
-              {t("integration.lag")}: {status.data.lag_seconds}s
+              {t("integration.lag")}:{" "}
+              {t("integration.lagValue", { value: formatNumber(status.data.lag_seconds) })}
             </Badge>
           ) : null}
           {status.data?.error_count ? (
@@ -420,7 +431,8 @@ function SourceRow({
           {writebacks.data.map((change) => (
             <div key={change.id} className="flex items-center justify-between gap-2 text-xs">
               <span className="text-muted-foreground">
-                {change.action} — {change.status}
+                {enumLabel(t, "writeBackAction", change.action)} —{" "}
+                {enumLabel(t, "writeBackStatus", change.status)}
               </span>
               <div className="flex gap-1">
                 {change.status === "pending" ? (

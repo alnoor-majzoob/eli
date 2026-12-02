@@ -45,7 +45,10 @@
     "noImpact": "لا توجد تأثيرات لاحقة.",
     "depth": "العمق",
     "exploreFromHere": "استكشاف من هنا",
-    "chainHelp": "سلسلة من الجذر إلى العنصر المحدد."
+    "chainHelp": "سلسلة من الجذر إلى العنصر المحدد.",
+    "simulated": "محاكاة",
+    "expanded": "موسّع",
+    "ragLabel": "RAG: {{value}}"
   },
   "prioritization": {
     "title": "الأولويات",
@@ -226,7 +229,8 @@
     "secondApproverRequired": "يلزم معتمِد ثانٍ مختلف (source.approve).",
     "nameOwnerRequired": "الاسم والمالك مطلوبان.",
     "recordTypes": "أنواع السجلات",
-    "modes": "الأوضاع"
+    "modes": "الأوضاع",
+    "lagValue": "{{value}} ث"
   },
   "header": {
     "environment": "البيئة",
@@ -285,7 +289,10 @@
     "rag": "حالة RAG",
     "total": "إجمالي البنود",
     "overdue": "متأخر",
-    "recent": "الأخيرة"
+    "recent": "الأخيرة",
+    "noSimulatedSystems": "لا توجد أنظمة محاكاة مهيأة.",
+    "objectStoreDetail": "مخزن كائنات {{mode}}",
+    "online": "متصل"
   },
   "status": {
     "healthy": "سليم",
@@ -345,7 +352,17 @@
     "action": "إجراء",
     "links": "الروابط",
     "recent": "الأخيرة",
-    "asOf": "اعتبارًا من {{time}}"
+    "asOf": "اعتبارًا من {{time}}",
+    "workItem": "بند عمل",
+    "entityType": "نوع الكيان",
+    "primaryNavigation": "التنقل الرئيسي",
+    "errorTitle": "حدث خطأ ما",
+    "reloadPlatform": "إعادة تحميل المنصة",
+    "orgUnit": "وحدة تنظيمية {{id}}",
+    "notAvailable": "—",
+    "back": "رجوع",
+    "unexpectedError": "خطأ غير متوقع في التطبيق",
+    "unexpectedRoutingError": "خطأ غير متوقع في التوجيه"
   },
   "roles": {
     "executive": "تنفيذي",
@@ -358,13 +375,18 @@
     "ai_reviewer": "مراجع الذكاء الاصطناعي",
     "integration_admin": "مسؤول التكامل",
     "auditor": "مدقق",
-    "admin": "مسؤول النظام"
+    "admin": "مسؤول النظام",
+    "hsse_manager": "مدير الصحة والسلامة والبيئة",
+    "executive_sponsor": "الراعي التنفيذي"
   },
   "audit": {
     "rows": "{{count}} صفوف السلسلة",
     "chainOk": "السلسلة سليمة",
     "chainBroken": "السلسلة مكسورة في {{at}}",
-    "verify": "تحقق من السلسلة"
+    "verify": "تحقق من السلسلة",
+    "subtitle": "سجل تدقيق مقاوم للتلاعب عبر المنصة.",
+    "filterAction": "التصفية حسب الإجراء",
+    "filterEntity": "التصفية حسب معرّف الكيان"
   },
   "forbidden": {
     "title": "غير مسموح",
@@ -379,5 +401,252 @@
     "inputPlaceholder": "اكتب سؤالًا…",
     "send": "إرسال",
     "toolsUsed": "الأدوات المستخدمة"
+  },
+  "approvals": {
+    "subtitle": "الموافقات المعلّقة وبند العمل والدور المسؤول عن الاعتماد."
+  },
+  "enums": {
+    "workType": {
+      "objective": "هدف",
+      "key_result": "نتيجة رئيسية",
+      "initiative": "مبادرة",
+      "demand": "طلب",
+      "program": "برنامج",
+      "project": "مشروع",
+      "milestone": "مرحلة إنجاز",
+      "task": "مهمة",
+      "commitment": "التزام",
+      "risk": "خطر",
+      "issue": "مشكلة",
+      "benefit": "فائدة",
+      "decision": "قرار"
+    },
+    "workStatus": {
+      "draft": "مسودة",
+      "submitted": "مُقدَّم",
+      "approved": "معتمد",
+      "rejected": "مرفوض",
+      "active": "نشط",
+      "on_hold": "معلّق",
+      "completed": "مكتمل",
+      "cancelled": "ملغى"
+    },
+    "linkType": {
+      "part_of": "جزء من",
+      "aligns_to": "يتوافق مع",
+      "depends_on": "يعتمد على",
+      "fulfils": "يلبي",
+      "realizes": "يحقق",
+      "threatens": "يهدد",
+      "mitigates": "يخفف",
+      "duplicate_of": "مكرر من",
+      "related_to": "مرتبط بـ",
+      "derived_from": "مشتق من",
+      "assigned_to": "مُسند إلى"
+    },
+    "approvalStatus": {
+      "pending": "قيد الانتظار",
+      "approved": "معتمد",
+      "rejected": "مرفوض",
+      "delegated": "مُفوَّض"
+    },
+    "escalationStatus": {
+      "open": "مفتوح",
+      "acknowledged": "تم الإقرار"
+    },
+    "auditAction": {
+      "ai_suggestion": {
+        "accepted": "تم قبول اقتراح الذكاء الاصطناعي"
+      },
+      "approval": {
+        "delegated": "تم تفويض الموافقة",
+        "denied": "تم رفض الموافقة",
+        "escalated": "تم تصعيد الموافقة"
+      },
+      "approved_source": {
+        "created": "تم إنشاء المصدر",
+        "updated": "تم تحديث المصدر",
+        "deleted": "تم حذف المصدر"
+      },
+      "benefit": {
+        "measurement_created": "تم تسجيل قياس الفائدة",
+        "measurement_updated": "تم تحديث قياس الفائدة"
+      },
+      "demand": {
+        "converted_to_project": "تم تحويل الطلب إلى مشروع"
+      },
+      "demo": {
+        "inject_event": "تم حقن حدث تجريبي",
+        "reset": "تمت إعادة تعيين البيانات التجريبية"
+      },
+      "priority": {
+        "overridden": "تم تجاوز الأولوية",
+        "override_denied": "تم رفض تجاوز الأولوية"
+      },
+      "scenario": {
+        "promoted": "تم ترقية السيناريو"
+      },
+      "work_item": {
+        "approved": "تم اعتماد بند العمل",
+        "created": "تم إنشاء بند العمل",
+        "deleted": "تم حذف بند العمل",
+        "submitted": "تم تقديم بند العمل",
+        "updated": "تم تحديث بند العمل",
+        "rejected": "تم رفض بند العمل"
+      },
+      "work_link": {
+        "created": "تم إنشاء الرابط",
+        "deleted": "تم حذف الرابط"
+      },
+      "write_back": {
+        "approved": "تم اعتماد الكتابة العكسية",
+        "executed": "تم تنفيذ الكتابة العكسية"
+      }
+    },
+    "entityType": {
+      "work_item": "بند عمل",
+      "approved_source": "مصدر معتمد",
+      "allocation": "تخصيص",
+      "score": "درجة",
+      "scenario": "سيناريو",
+      "competency": "كفاءة",
+      "workflow_instance": "نسخة سير العمل",
+      "workflow_def": "تعريف سير العمل",
+      "llm_call": "استدعاء نموذج",
+      "app_user": "مستخدم",
+      "org_unit": "وحدة تنظيمية",
+      "source_artifact": "أثر المصدر",
+      "sync_conflict": "تعارض مزامنة",
+      "write_back_change": "تغيير كتابة عكسية",
+      "benefit_measurement": "قياس فائدة"
+    },
+    "actorType": {
+      "user": "مستخدم",
+      "system": "النظام",
+      "ai": "الذكاء الاصطناعي"
+    },
+    "sourceClassification": {
+      "public": "عام",
+      "internal": "داخلي",
+      "confidential": "سري",
+      "restricted": "مقيّد"
+    },
+    "connectorMode": {
+      "sim": "محاكاة",
+      "live": "مباشر",
+      "pull": "سحب",
+      "push": "دفع"
+    },
+    "recordType": {
+      "activity": "نشاط",
+      "milestone": "مرحلة إنجاز",
+      "work_order": "أمر عمل",
+      "cost_centre": "مركز تكلفة",
+      "purchase_order": "أمر شراء",
+      "budget": "ميزانية",
+      "employee": "موظف",
+      "certification": "شهادة",
+      "leave": "إجازة",
+      "meeting": "اجتماع",
+      "message": "رسالة",
+      "document": "مستند"
+    },
+    "health": {
+      "ok": "سليم",
+      "degraded": "متدهور",
+      "stale": "قديم",
+      "down": "متوقف",
+      "unavailable": "غير متاح"
+    },
+    "writeBackAction": {
+      "update": "تحديث",
+      "create": "إنشاء",
+      "delete": "حذف"
+    },
+    "writeBackStatus": {
+      "pending": "قيد الانتظار",
+      "approved": "معتمد",
+      "executed": "منفّذ",
+      "rejected": "مرفوض"
+    },
+    "capacityStatus": {
+      "red": "محمّل بالكامل",
+      "amber": "معرّض للخطر",
+      "green": "متاح"
+    },
+    "strategy": {
+      "reassign": "إعادة إسناد",
+      "resequence": "إعادة تسلسل",
+      "reprioritise": "إعادة ترتيب الأولويات",
+      "augment": "تعزيز"
+    },
+    "rag": {
+      "green": "أخضر",
+      "amber": "كهرماني",
+      "red": "أحمر"
+    },
+    "database": {
+      "sqlite": "SQLite",
+      "postgresql": "PostgreSQL",
+      "postgres": "PostgreSQL"
+    },
+    "llmMode": {
+      "replay": "إعادة تشغيل",
+      "live": "مباشر",
+      "off": "متوقف"
+    },
+    "authMode": {
+      "dev": "تطوير",
+      "oidc": "OIDC"
+    },
+    "objectStore": {
+      "local": "محلي",
+      "s3": "S3",
+      "minio": "MinIO"
+    },
+    "scoreCriterion": {
+      "strategic_alignment": "التوافق الاستراتيجي",
+      "business_value": "القيمة التجارية",
+      "financial_impact": "الأثر المالي",
+      "operational_impact": "الأثر التشغيلي",
+      "hse_criticality": "الأهمية في الصحة والسلامة والبيئة",
+      "risk": "الخطر",
+      "urgency": "الإلحاح",
+      "dependency": "الاعتمادية",
+      "resource_constraint": "قيد الموارد"
+    },
+    "origin": {
+      "external": "خارجي",
+      "ai_extracted": "مستخرج بالذكاء الاصطناعي",
+      "system": "النظام",
+      "resource": "مورد"
+    },
+    "appEnv": {
+      "local": "محلي",
+      "dev": "تطوير",
+      "development": "تطوير",
+      "staging": "تمهيدي",
+      "production": "إنتاج",
+      "test": "اختبار"
+    },
+    "aiSuggestionKind": {
+      "extracted_item": "عنصر مستخرج",
+      "link": "رابط",
+      "duplicate": "تكرار",
+      "classification": "تصنيف",
+      "owner": "مسؤول"
+    },
+    "aiSuggestionStatus": {
+      "pending": "قيد الانتظار",
+      "accepted": "مقبول",
+      "rejected": "مرفوض"
+    },
+    "system": {
+      "p6": "Primavera P6",
+      "eam": "EAM / Maximo",
+      "erp": "ERP",
+      "hr": "الموارد البشرية",
+      "m365": "Microsoft 365"
+    }
   }
 }

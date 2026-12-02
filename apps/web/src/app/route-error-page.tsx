@@ -1,3 +1,4 @@
+import i18n from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 import { isRouteErrorResponse, useRouteError } from "react-router-dom";
 
@@ -9,7 +10,7 @@ export function RouteErrorPage() {
     ? `${error.status} ${error.statusText}`
     : error instanceof Error
       ? error.message
-      : "Unexpected routing error";
+      : i18n.t("common.unexpectedRoutingError");
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-6">

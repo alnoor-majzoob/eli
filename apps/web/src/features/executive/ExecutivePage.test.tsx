@@ -109,7 +109,7 @@ describe("executive view", () => {
     expect(screen.getAllByText(/Zero HSSE/).length).toBeGreaterThan(0);
     expect(screen.getByText(/Demand at risk/)).toBeInTheDocument();
     expect(screen.getByText(/Benefits: 2/)).toBeInTheDocument();
-    expect(screen.getAllByText("red").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Overloaded").length).toBeGreaterThan(0);
   });
 
   it("renders the benefit roll-up panel", async () => {

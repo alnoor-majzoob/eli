@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { decideApproval, listInbox } from "@/lib/api/approvals";
 import { problemMessage } from "@/lib/api";
 import { QueryError } from "@/components/query-error";
+import { enumLabel, roleLabel } from "@/lib/labels";
+import { useWorkItemLookup } from "@/lib/lookups";
 import { usePermissions } from "@/lib/permissions";
 
 export function ApprovalsPage() {
@@ -26,6 +29,7 @@ export function ApprovalsPage() {
     queryKey: ["approvals", "inbox"],
     queryFn: () => listInbox(),
   });
+  const { titleFor } = useWorkItemLookup();
   const approvals: any[] = data?.items ?? data?.data ?? [];
 
   // Cosmetic gating; backend `_authorize_approver` + SOD-1 is the real check.
@@ -56,7 +60,7 @@ export function ApprovalsPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <div>
         <h2 className="text-2xl font-semibold tracking-tight">{t("nav.approvals")}</h2>
-        <p className="mt-1 text-sm text-muted-foreground">{t("common.actions")}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("approvals.subtitle")}</p>
       </div>
       {error ? (
         <p role="alert" className="text-sm text-destructive">
@@ -81,11 +85,24 @@ export function ApprovalsPage() {
             <tbody>
               {approvals.map((approval) => (
                 <tr key={approval.id} className="border-b border-border">
-                  <td className="py-2 text-sm font-medium">{approval.work_item_id ?? "-"}</td>
-                  <td className="py-2">
-                    <Badge variant="warning">{approval.status}</Badge>
+                  <td className="py-2 text-sm font-medium">
+                    {approval.work_item_id ? (
+                      <Link
+                        to={`/items/${approval.work_item_id}`}
+                        className="text-primary hover:underline"
+                      >
+                        {titleFor(approval.work_item_id)}
+                      </Link>
+                    ) : (
+                      t("common.notAvailable")
+                    )}
                   </td>
-                  <td className="py-2">{approval.approver_role}</td>
+                  <td className="py-2">
+                    <Badge variant={approval.status === "pending" ? "warning" : "muted"}>
+                      {enumLabel(t, "approvalStatus", approval.status)}
+                    </Badge>
+                  </td>
+                  <td className="py-2">{roleLabel(t, approval.approver_role)}</td>
                   <td className="py-2 text-right">
                     {canDecide(approval) ? (
                       <>

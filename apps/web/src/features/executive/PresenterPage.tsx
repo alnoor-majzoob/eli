@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { getExecutiveSummary } from "@/lib/api/executive";
 import { getRiskRadar, listEscalations } from "@/lib/api/risk";
+import { formatDateTime } from "@/lib/labels";
 import { ExecutivePanels } from "./ExecutivePanels";
 
 const AUTO_REFRESH_MS = 5000;
@@ -77,7 +78,7 @@ export function PresenterPage() {
           data-testid="presenter-as-of-value"
         >
           {t("executive.presenterAsOfValue", {
-            date: summary ? new Date(summary.as_of).toLocaleString() : t("common.loading"),
+            date: summary ? formatDateTime(summary.as_of) : t("common.loading"),
           })}
         </p>
         <p className="text-sm text-muted-foreground">{t("executive.presenterReplayHelp")}</p>
