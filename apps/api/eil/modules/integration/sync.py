@@ -100,7 +100,8 @@ async def sync_source(
             await session.rollback()
 
     # AI Work Intelligence (plan §10, Phase 4): extraction pipeline trigger.
-    if source.ai_processing_allowed and get_settings().ai_enabled:
+    # Skip when nothing was pulled; create_extraction_suggestions is idempotent.
+    if source.ai_processing_allowed and get_settings().ai_enabled and count > 0:
         try:
             from eil.ai.pipeline.runner import run_ai_analysis
 
