@@ -19,7 +19,7 @@ from eil.core.security import (
     create_dev_token,
 )
 from eil.modules.identity.demo_users import DEMO_USERS_BY_ROLE, public_roles
-from eil.modules.identity.models import User
+from eil.modules.identity.models import OrgUnit, User
 from eil.modules.identity.rbac import (
     PermissionContext,
     PermissionScope,
@@ -42,6 +42,16 @@ class AuthConfigResponse(BaseModel):
     auth_mode: str
     dev_login_enabled: bool
     roles: list[dict[str, str]]
+
+
+class OrgUnitRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    code: str
+    name: str
+    parent_id: UUID | None
+    description: str | None
 
 
 class UserRead(BaseModel):
@@ -86,6 +96,16 @@ async def dev_login(body: DevLoginRequest, request: Request) -> DevTokenResponse
             extra={"available_roles": sorted(DEMO_USERS_BY_ROLE)},
         )
     return create_dev_token(user.to_principal(), settings)
+
+
+@router.get("/org-units", response_model=list[OrgUnitRead])
+async def list_org_units(ctx: CtxUsers, session: Db) -> list[OrgUnitRead]:
+    """List organization units visible to the caller."""
+    stmt = select(OrgUnit).order_by(OrgUnit.name, OrgUnit.code)
+    if ctx.scope == "own_org":
+        stmt = stmt.where(OrgUnit.id == ctx.user.org_unit_id)
+    rows = (await session.execute(stmt)).scalars().all()
+    return [OrgUnitRead.model_validate(row) for row in rows]
 
 
 @router.get("/users", response_model=list[UserRead])

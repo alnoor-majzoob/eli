@@ -163,7 +163,7 @@ export function ItemsPage({ type, titleKey, createTitleKey }: ItemsPageProps) {
             canSubmit={canSubmit}
             onStatus={(item, status) =>
               run(async () => {
-                await updateItemStatus(item.id, status);
+                await updateItemStatus(item.id, status, item.version);
               })
             }
             onSubmit={(item) =>

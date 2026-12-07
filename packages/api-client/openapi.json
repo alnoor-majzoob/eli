@@ -3195,6 +3195,55 @@
         "title": "OptimiserOptionRead",
         "type": "object"
       },
+      "OrgUnitRead": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "parent_id",
+          "description"
+        ],
+        "title": "OrgUnitRead",
+        "type": "object"
+      },
       "OverrideCreate": {
         "description": "Priority override request (plan \u00a710, Phase 5, T5.3).\n\n``tier`` must differ from the calculated tier in spirit \u2014 the override is\nrecorded with ``original_tier`` preserved; SoD-2 (the approver must differ\nfrom the requester) is enforced in the router.",
         "properties": {
@@ -9634,6 +9683,37 @@
         "tags": [
           "execution",
           "execution"
+        ]
+      }
+    },
+    "/api/v1/org-units": {
+      "get": {
+        "description": "List organization units visible to the caller.",
+        "operationId": "list_org_units_api_v1_org_units_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrgUnitRead"
+                  },
+                  "title": "Response List Org Units Api V1 Org Units Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Org Units",
+        "tags": [
+          "identity"
         ]
       }
     },
