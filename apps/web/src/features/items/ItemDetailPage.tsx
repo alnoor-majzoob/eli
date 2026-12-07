@@ -69,7 +69,6 @@ interface TaskEditItem {
   delivery_confidence: number | null;
   completed_percent: number | null;
   origin: string;
-  attributes: Record<string, unknown>;
   version: number;
 }
 
@@ -89,7 +88,6 @@ interface TaskEditDraft {
   delivery_confidence: string;
   completed_percent: string;
   origin: string;
-  attributes: string;
 }
 
 function stringValue(value: unknown): string {
@@ -113,7 +111,6 @@ function initialTaskDraft(item: TaskEditItem): TaskEditDraft {
     delivery_confidence: stringValue(item.delivery_confidence),
     completed_percent: stringValue(item.completed_percent),
     origin: item.origin || "native",
-    attributes: JSON.stringify(item.attributes ?? {}, null, 2),
   };
 }
 
@@ -153,7 +150,6 @@ function TaskEditForm({
 
   const invalidNumberMessage = t("taskEdit.invalidNumber");
   const invalidRangeMessage = t("taskEdit.invalidRange");
-  const invalidAttributesMessage = t("taskEdit.invalidAttributes");
 
   const reset = () => {
     setDraft(initialTaskDraft(item));
@@ -172,39 +168,6 @@ function TaskEditForm({
     if (title.length > 500) {
       setFormError(t("taskEdit.titleTooLong"));
       return;
-    }
-
-    let attributes: Record<string, unknown> = {};
-    try {
-      const parsedAttributes: unknown = draft.attributes.trim() ? JSON.parse(draft.attributes) : {};
-      if (
-        typeof parsedAttributes !== "object" ||
-        parsedAttributes === null ||
-        Array.isArray(parsedAttributes)
-      ) {
-        throw new Error(invalidAttributesMessage);
-      }
-      attributes = parsedAttributes as Record<string, unknown>;
-    } catch {
-      setFormError(invalidAttributesMessage);
-      return;
-    }
-
-    if (
-      attributes.rag != null &&
-      attributes.rag !== "" &&
-      !["green", "amber", "red"].includes(String(attributes.rag))
-    ) {
-      setFormError(t("taskEdit.invalidRag"));
-      return;
-    }
-
-    if (attributes.effort_hours != null && attributes.effort_hours !== "") {
-      const effort = Number(attributes.effort_hours);
-      if (!Number.isFinite(effort) || effort < 0) {
-        setFormError(t("taskEdit.invalidEffort"));
-        return;
-      }
     }
 
     try {
@@ -242,7 +205,6 @@ function TaskEditForm({
         delivery_confidence: deliveryConfidence,
         completed_percent: completedPercent,
         origin: draft.origin,
-        attributes,
         version: item.version,
       });
     } catch (cause) {
@@ -450,17 +412,6 @@ function TaskEditForm({
             <span>{t("taskEdit.hseCritical")}</span>
           </label>
         </div>
-
-        <label className={labelClass}>
-          <span>{t("taskEdit.attributes")}</span>
-          <textarea
-            className="min-h-32 w-full rounded-md border bg-background px-3 py-2 font-mono text-xs disabled:opacity-60"
-            value={draft.attributes}
-            dir="ltr"
-            spellCheck={false}
-            onChange={(event) => setDraft({ ...draft, attributes: event.target.value })}
-          />
-        </label>
       </fieldset>
 
       {formError ? (

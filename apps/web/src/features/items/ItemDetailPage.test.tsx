@@ -155,6 +155,7 @@ describe("item detail page", () => {
     ]);
     renderPage();
 
+    expect(screen.queryByLabelText("Attributes (JSON)")).not.toBeInTheDocument();
     const title = await screen.findByLabelText("Title");
     await user.clear(title);
     await user.type(title, "Full task");
@@ -177,10 +178,6 @@ describe("item detail page", () => {
     await user.type(screen.getByLabelText("Completed percent"), "50");
     await user.selectOptions(screen.getByLabelText("Origin"), "external");
     await user.click(screen.getByLabelText("HSE critical"));
-
-    const attributes = screen.getByLabelText("Attributes (JSON)");
-    await user.clear(attributes);
-    await user.paste('{"effort_hours":8,"rag":"green","extra":"x"}');
     await user.click(screen.getByRole("button", { name: "Edit" }));
 
     expect(updateItem).toHaveBeenCalledWith(
@@ -201,10 +198,10 @@ describe("item detail page", () => {
         delivery_confidence: 0.9,
         completed_percent: 50,
         origin: "external",
-        attributes: { effort_hours: 8, rag: "green", extra: "x" },
         version: 7,
       }),
     );
+    expect(updateItem.mock.calls[0]?.[1]).not.toHaveProperty("attributes");
   });
 
   it("sends explicit nulls for cleared task fields", async () => {
