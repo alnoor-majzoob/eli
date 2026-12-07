@@ -248,7 +248,6 @@
     "devHint": "Synthetic demo users. Choose a role to explore the platform. Real tenants use SSO with MFA.",
     "role": "Role",
     "invalid": "Sign-in failed. Please try again.",
-    "syntheticNote": "Synthetic identities only — never real people (rule R11).",
     "brandHeadline": "Run the enterprise from one execution view.",
     "brandPointOne": "Capture work from meetings, email and systems of record.",
     "brandPointTwo": "Prioritise, resource and schedule with deterministic engines.",

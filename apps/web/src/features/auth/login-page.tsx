@@ -77,10 +77,6 @@ export function LoginPage() {
             )}
           </ul>
         </div>
-
-        <div className="relative text-[11px] text-sidebar-muted">
-          <span>{t("auth.syntheticNote")}</span>
-        </div>
       </section>
 
       <section className="relative flex items-center justify-center p-6 sm:p-10">
@@ -186,10 +182,6 @@ export function LoginPage() {
               </p>
             )}
           </div>
-
-          <p className="mt-6 text-center text-xs text-muted-foreground">
-            {t("auth.syntheticNote")}
-          </p>
         </div>
       </section>
     </div>

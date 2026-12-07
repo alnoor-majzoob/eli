@@ -169,9 +169,6 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       <div className="border-t border-sidebar-border p-4">
         <p className="text-[11px] leading-relaxed text-sidebar-muted">{t("app.description")}</p>
-        <div className="mt-3 flex items-center gap-2">
-          <ReplayBadge />
-        </div>
       </div>
     </div>
   );
