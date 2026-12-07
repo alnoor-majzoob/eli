@@ -1,6 +1,6 @@
 /** Shared enums/constants. Generated from the API in later phases where useful. */
 
-export const APP_NAME = "EIL";
+export const APP_NAME = "Aion.EIL";
 
 export const ROLES = [
   "executive",

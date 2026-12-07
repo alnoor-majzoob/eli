@@ -44,14 +44,18 @@ export function LoginPage() {
           className="pointer-events-none absolute inset-0 opacity-70"
           style={{
             backgroundImage:
-              "radial-gradient(circle at 15% 20%, rgba(20,184,166,0.22), transparent 32%), radial-gradient(circle at 85% 75%, rgba(59,130,246,0.16), transparent 38%)",
+              "radial-gradient(circle at 15% 20%, hsl(var(--primary) / 0.22), transparent 32%), radial-gradient(circle at 85% 75%, hsl(var(--accent-strong) / 0.16), transparent 38%)",
           }}
         />
         <div className="relative">
           <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
-              EIL
-            </div>
+            <img
+              src="/images/logo.webp"
+              alt=""
+              width={500}
+              height={161}
+              className="h-8 w-auto shrink-0"
+            />
             <div>
               <p className="text-sm font-semibold">{t("app.name")}</p>
               <p className="text-xs text-sidebar-muted">{t("app.tagline")}</p>
@@ -87,9 +91,22 @@ export function LoginPage() {
 
         <div className="w-full max-w-md">
           <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
-              EIL
-            </div>
+            <span className="relative inline-flex shrink-0 items-center" aria-hidden="true">
+              <img
+                src="/images/logo-light.webp"
+                alt=""
+                width={500}
+                height={161}
+                className="h-8 w-auto dark:hidden"
+              />
+              <img
+                src="/images/logo.webp"
+                alt=""
+                width={500}
+                height={161}
+                className="hidden h-8 w-auto dark:block"
+              />
+            </span>
             <div>
               <p className="text-sm font-semibold">{t("app.name")}</p>
               <p className="text-xs text-muted-foreground">{t("app.tagline")}</p>

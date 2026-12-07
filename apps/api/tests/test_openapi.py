@@ -12,7 +12,7 @@ def test_openapi_surface(app: FastAPI) -> None:
     assert "/readyz" in paths
     assert "/api/v1/me" in paths
     assert "/api/v1/auth/dev-login" in paths
-    assert spec["info"]["title"].startswith("EIL")
+    assert spec["info"]["title"].startswith("Aion.EIL")
     assert "HTTPBearer" in spec["components"]["securitySchemes"]
     me = paths["/api/v1/me"]["get"]
     assert me["security"]

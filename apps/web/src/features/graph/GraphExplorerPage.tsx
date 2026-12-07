@@ -27,17 +27,17 @@ import { listItemsPage } from "@/lib/api/items";
 import { cn } from "@/lib/utils";
 
 const LINK_COLORS: Record<string, string> = {
-  part_of: "#8b5cf6",
-  aligns_to: "#3b82f6",
-  depends_on: "#f97316",
-  fulfils: "#22c55e",
-  realizes: "#06b6d4",
-  threatens: "#ef4444",
-  mitigates: "#a16207",
-  duplicate_of: "#64748b",
-  related_to: "#64748b",
-  derived_from: "#475569",
-  assigned_to: "#8b5cf6",
+  part_of: "hsl(var(--accent-strong))",
+  aligns_to: "hsl(var(--primary))",
+  depends_on: "hsl(var(--warning))",
+  fulfils: "hsl(var(--success))",
+  realizes: "hsl(var(--accent-strong) / 0.75)",
+  threatens: "hsl(var(--destructive))",
+  mitigates: "hsl(var(--warning) / 0.75)",
+  duplicate_of: "hsl(var(--muted-foreground))",
+  related_to: "hsl(var(--muted-foreground) / 0.75)",
+  derived_from: "hsl(var(--foreground))",
+  assigned_to: "hsl(var(--primary) / 0.75)",
 };
 
 const RAG_STYLES: Record<string, string> = {
@@ -195,7 +195,10 @@ export function GraphExplorerPage() {
         label: edge.link_type ?? "",
         type: "smoothstep",
         data: { linkType: edge.link_type },
-        style: { stroke: LINK_COLORS[edge.link_type ?? ""] ?? "#64748b", strokeWidth: 2 },
+        style: {
+          stroke: LINK_COLORS[edge.link_type ?? ""] ?? "hsl(var(--muted-foreground))",
+          strokeWidth: 2,
+        },
       }));
 
     const visible = edges

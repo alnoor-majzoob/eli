@@ -99,9 +99,13 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-5">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
-          EIL
-        </div>
+        <img
+          src="/images/logo.webp"
+          alt=""
+          width={500}
+          height={161}
+          className="h-8 w-auto shrink-0"
+        />
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{t("app.name")}</p>
           <p className="truncate text-[11px] text-sidebar-muted">{t("app.tagline")}</p>
@@ -191,7 +195,7 @@ export function AppShell() {
           <button
             type="button"
             aria-label={t("common.close")}
-            className="absolute inset-0 bg-slate-950/60"
+            className="absolute inset-0 bg-sidebar/60"
             onClick={() => setMobileOpen(false)}
           />
           <div className="absolute inset-y-0 start-0 w-72 shadow-2xl">

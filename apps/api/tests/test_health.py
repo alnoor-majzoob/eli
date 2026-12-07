@@ -10,7 +10,7 @@ async def test_healthz(client: AsyncClient) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    assert body["app"] == "EIL"
+    assert body["app"] == "Aion.EIL"
     assert body["env"] == "local"
     assert response.headers["x-request-id"]
 

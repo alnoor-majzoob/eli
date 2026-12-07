@@ -1,7 +1,7 @@
 [project]
 name = "eil-api"
 version = "0.1.0"
-description = "EIL — Enterprise Execution Intelligence Layer API"
+description = "Aion.EIL — Enterprise Execution Intelligence Layer API"
 requires-python = ">=3.12"
 dependencies = [
     "alembic>=1.20,<2",

@@ -99,7 +99,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     openapi_url = "/openapi.json" if settings.docs_enabled else None
 
     app = FastAPI(
-        title="EIL — Enterprise Execution Intelligence Layer",
+        title="Aion.EIL — Enterprise Execution Intelligence Layer",
         description=DESCRIPTION,
         version=settings.app_version,
         docs_url=docs_url,

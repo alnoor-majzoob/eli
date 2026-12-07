@@ -22,7 +22,7 @@ x-api-build: &api-build
 
 x-api-env: &api-env
   APP_ENV: demo
-  APP_NAME: EIL
+  APP_NAME: Aion.EIL
   API_PREFIX: /api/v1
   TENANT_TIMEZONE: Asia/Muscat
   DEFAULT_LOCALE: en

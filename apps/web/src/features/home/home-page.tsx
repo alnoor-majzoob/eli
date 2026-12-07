@@ -222,7 +222,7 @@ export function HomePage() {
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="space-y-6">
           <Card className="overflow-hidden">
-            <div className="h-1 w-full bg-gradient-to-r from-primary via-teal-400 to-sky-400" />
+            <div className="h-1 w-full bg-gradient-to-r from-primary to-accent-strong" />
             <CardHeader>
               <div className="flex items-center justify-between gap-3">
                 <div>
@@ -336,7 +336,7 @@ export function HomePage() {
                 <span>{t("home.statusTitle")}</span>
               </div>
               <p className="mt-2 text-sm">
-                {health.data?.app ?? "EIL"} · v{health.data?.version ?? "0.1.0"}
+                {health.data?.app ?? "Aion.EIL"} · v{health.data?.version ?? "0.1.0"}
               </p>
               <p className="mt-1 text-xs text-sidebar-muted">
                 {platform

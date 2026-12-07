@@ -45,7 +45,7 @@ class Settings(BaseSettings):
 
     # --- Core ---
     app_env: AppEnv = "local"
-    app_name: str = "EIL"
+    app_name: str = "Aion.EIL"
     app_version: str = "0.1.0"
     api_prefix: str = "/api/v1"
     tenant_timezone: str = "Asia/Muscat"
